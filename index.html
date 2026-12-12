@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Aurelle — Private Art Gallery</title>
+    <meta
+      name="description"
+      content="Explore the five rooms of Aurelle, a virtual gallery of art from Leonardo da Vinci to Piet Mondrian."
+    />
+    <meta name="theme-color" content="#130d09" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/preview/salon.webp" as="image" />
+  </head>
+  <body>
+    <main id="gallery" aria-label="Gallery tour">
+      <div id="stage">
+        <div id="world" aria-hidden="true"></div>
+        <div id="motes" aria-hidden="true"></div>
+        <div id="hits"></div>
+      </div>
+      <div id="shade"></div>
+      <header>
+        <a href="#gallery" class="wordmark" aria-label="Aurelle home"
+          ><img src="/mark.svg" alt="" />Aurelle</a
+        >
+        <nav>
+          <button data-action="gallery" aria-current="page">Gallery</button>
+          <button data-action="collection">Collection</button>
+          <button data-action="about">About</button>
+        </nav>
+        <div class="tools">
+          <button id="sound" aria-pressed="false" aria-label="Ambient sound">
+            <span class="equalizer"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span
+            ><span>Sound off</span>
+          </button>
+          <button id="expand" aria-label="Enter fullscreen"></button>
+          <button id="menu" aria-label="Open menu"></button>
+        </div>
+      </header>
+      <button hidden class="plaque glass" aria-haspopup="dialog"></button>
+      <footer>
+        <div class="room-info" aria-live="polite" aria-atomic="true"></div>
+        <div class="navigation">
+          <button class="circle" id="previous" aria-label="Previous room"></button>
+          <div id="steps"></div>
+          <button class="circle" id="next" aria-label="Next room"></button>
+        </div>
+        <button class="pill" id="index" data-action="rooms">Room index</button>
+      </footer>
+    </main>
+    <dialog id="panel" aria-labelledby="panel-title"></dialog>
+    <dialog id="viewer" aria-labelledby="art-title"></dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

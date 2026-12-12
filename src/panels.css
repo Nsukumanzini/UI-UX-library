@@ -1,0 +1,697 @@
+[hidden] {
+  display: none !important;
+}
+dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: clamp(50px, 8vh, 112px) var(--pad);
+  border: 0;
+  color: var(--ink);
+  background: linear-gradient(125deg, #201a14f7, #0e0c0afc 54%);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c9ae8377 transparent;
+}
+dialog::backdrop {
+  background: #0a0604e8;
+}
+dialog h2 {
+  font-size: clamp(52px, 5vw, 86px);
+  margin: 13px 0 5vh;
+}
+dialog .circle {
+  width: 44px;
+  height: 44px;
+  border-color: #fff7e653;
+}
+.panel-close,
+.viewer-close,
+.leave-zoom {
+  position: absolute;
+  top: clamp(24px, 5vh, 64px);
+  right: var(--pad);
+  z-index: 2;
+}
+dialog .pill {
+  height: 44px;
+  border-color: #fff7e655;
+}
+dialog .eyebrow {
+  font-size: 11px;
+}
+.room-grid,
+.art-grid {
+  display: grid;
+  gap: clamp(20px, 2.2vw, 48px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.room-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 19px;
+}
+.room-grid button {
+  position: relative;
+  overflow: hidden;
+  grid-column: span 2;
+  isolation: isolate;
+  height: clamp(220px, 29vh, 380px);
+  border: 1px solid transparent;
+}
+.room-grid button:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.room-image,
+.room-grid button:after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.room-image {
+  background-size: 100% 100%;
+  transition: transform 0.75s;
+}
+.room-grid button:after {
+  content: '';
+  background: linear-gradient(transparent 38%, #090603eb);
+}
+.room-caption {
+  position: absolute;
+  bottom: 23px;
+  left: 6%;
+  text-align: left;
+}
+.room-caption small,
+.meta,
+.art-navigation span {
+  font-size: 11px;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 650;
+}
+.room-caption h3 {
+  font-size: clamp(28px, 2.5vw, 46px);
+  margin-top: 5px;
+}
+.room-grid button > svg {
+  position: absolute;
+  right: 6%;
+  bottom: 27px;
+  opacity: 0.7;
+  transition: transform 0.4s;
+}
+.room-grid button:hover > svg {
+  transform: translate(3px, -3px);
+  opacity: 1;
+}
+.room-grid button:hover .room-image,
+.art-card:hover img {
+  transform: scale(1.04);
+}
+.room-grid button[aria-current] {
+  border-color: var(--gold);
+}
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+  margin-bottom: 36px;
+}
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border: 1px solid #fff7e64d;
+  border-radius: 32px;
+  height: 44px;
+  color: #e5ddd2;
+}
+.filters label:first-child {
+  margin-right: auto;
+  width: min(36vw, 480px);
+}
+.filters input,
+.filters select {
+  outline: none;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.filters input::placeholder {
+  color: #cac2b8;
+}
+.filters label:focus-within {
+  border-color: var(--gold);
+}
+.filters select {
+  appearance: none;
+  cursor: pointer;
+}
+.filters select + svg {
+  pointer-events: none;
+  margin-left: -20px;
+}
+.filters option {
+  background: #191613;
+}
+.filters button {
+  padding: 0 18px;
+}
+.art-grid {
+  row-gap: 50px;
+}
+.art-grid article {
+  position: relative;
+  min-width: 0;
+}
+.art-card {
+  display: block;
+  text-align: left;
+  width: 100%;
+}
+.art-card .crop {
+  aspect-ratio: 1.45;
+  background: #2b221a;
+  overflow: hidden;
+}
+.art-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s;
+}
+.art-card h3 {
+  font-size: clamp(25px, 2.1vw, 40px);
+  margin: 18px 0 9px;
+  line-height: 1.1;
+}
+.art-card span {
+  font-size: 14px;
+  color: #c7beb3;
+  line-height: 1.55;
+}
+.save {
+  background: #19120b70;
+}
+article .save {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 39px;
+  height: 39px;
+}
+.save:hover {
+  background: #20160db5;
+}
+.save[aria-pressed='true'],
+#saved[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.save[aria-pressed='true'] svg,
+#saved[aria-pressed='true'] svg {
+  fill: var(--gold);
+}
+.empty {
+  grid-column: 1/-1;
+  text-align: center;
+  padding-top: 9vh;
+}
+.empty h3 {
+  font-size: 44px;
+}
+.empty p {
+  font-size: 15px;
+  margin: 14px 0 30px;
+  color: #c7beb3;
+}
+.menu-links {
+  display: grid;
+  margin-top: 10vh;
+}
+.menu-links button {
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  font: 500 clamp(30px, 7.3vw, 50px) var(--serif);
+  padding: 2vh 0;
+}
+.menu-links button:hover {
+  color: var(--gold);
+}
+dialog.menu {
+  padding-top: 32px;
+}
+dialog.about[open] {
+  padding: 0;
+  display: flex;
+}
+.about-image {
+  width: 48%;
+  background:
+    linear-gradient(90deg, transparent 60%, #0b080899),
+    url('/mobile/marble.webp') 27% 50% / cover;
+}
+.about section {
+  align-self: center;
+  width: 52%;
+  padding: 94px 7vw 50px;
+  max-height: 100%;
+}
+.about h2 {
+  font-size: clamp(48px, 4.5vw, 90px);
+  margin-bottom: 26px;
+}
+.about p:not(.eyebrow),
+.note {
+  font-size: clamp(15px, 1.1vw, 19px);
+  line-height: 1.83;
+  margin-bottom: 20px;
+  color: #e0d8d0;
+}
+.about .pill {
+  margin-top: 10px;
+}
+.about p.credit {
+  font-size: 12px;
+  color: #b6aca1;
+  margin: 42px 0 0;
+  padding-bottom: 36px;
+}
+.credit a {
+  text-decoration: underline;
+}
+#lightbox,
+#pan {
+  position: fixed;
+  inset: 0;
+  background: #080705;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+#pan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#pan img {
+  max-width: 100%;
+  max-height: 100%;
+  pointer-events: none;
+}
+.scale-tools {
+  position: absolute;
+  left: 50%;
+  bottom: 5vh;
+  transform: translateX(-50%);
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 50px;
+  overflow: hidden;
+}
+.leave-zoom,
+.scale-tools {
+  background: #100b07af;
+  backdrop-filter: blur(10px);
+}
+.scale-tools button {
+  width: 50px;
+  height: 48px;
+  font-size: 13px;
+}
+#fit {
+  width: 70px;
+}
+.scale-tools button:hover {
+  background: #fff2;
+}
+.scale-tools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.immersive footer,
+.immersive .plaque,
+.immersive nav,
+.immersive .wordmark,
+.immersive #sound,
+.immersive #shade {
+  visibility: hidden;
+}
+@media (min-width: 1760px) {
+  .art-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1050px) {
+  .art-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .room-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .room-grid button:nth-child(n) {
+    grid-column: span 1;
+    height: auto;
+    aspect-ratio: 1.62;
+  }
+  .about-image {
+    width: 40%;
+  }
+  .about section {
+    width: 60%;
+  }
+}
+@media (max-width: 800px), (max-aspect-ratio: 4/5) {
+  .viewer-close,
+  .leave-zoom,
+  .panel-close {
+    top: 19px;
+  }
+  .about {
+    flex-direction: column;
+  }
+  .about-image {
+    width: 100%;
+    height: 32vh;
+    flex: none;
+    background-position: 50%;
+  }
+  .about section {
+    width: 100%;
+    padding: 36px var(--pad) 0;
+  }
+  .filters {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .filters label:first-child {
+    width: 100%;
+  }
+  .filters label:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
+  .filters label,
+  .filters button {
+    font-size: 13px;
+    padding: 0 14px;
+  }
+  .filters label:nth-child(2) select {
+    padding-right: 15px;
+  }
+  .art-grid {
+    gap: 34px 18px;
+  }
+  .room-caption {
+    bottom: 15px;
+  }
+  .room-grid button > svg {
+    bottom: 16px;
+  }
+}
+@media (max-width: 620px) {
+  dialog {
+    padding-top: 38px;
+  }
+  dialog h2 {
+    font-size: 44px;
+    margin: 12px 0 28px;
+  }
+  .room-grid,
+  .art-grid {
+    grid-template-columns: 1fr;
+  }
+  .room-caption h3 {
+    font-size: 32px;
+  }
+  .art-card h3 {
+    font-size: 29px;
+    margin-top: 14px;
+  }
+  .art-card span {
+    font-size: 13px;
+  }
+  .filters {
+    margin-bottom: 26px;
+  }
+  .about h2 {
+    font-size: 39px;
+  }
+}
+.art-card img[src*='madame'] {
+  object-position: 50% 8%;
+}
+.art-card img[src*='lisa'],
+.art-card img[src*='ermine'] {
+  object-position: 50% 8%;
+}
+.art-card img[src*='parasol'] {
+  object-position: 50% 0;
+}
+#inspect .pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.viewer-close,
+.panel-close {
+  position: fixed;
+  background-color: #120c0880;
+}
+@keyframes reveal {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+#viewer.approach[open],
+#viewer.approach[open]::backdrop {
+  animation: reveal 0.6s ease-out both;
+}
+
+#viewer {
+  padding: 0;
+  background: #100d0a;
+}
+.detail {
+  min-height: 100%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: clamp(18px, 2.7vh, 34px);
+  padding: clamp(24px, 4vh, 52px) 5vw;
+  overflow: hidden;
+}
+.detail:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--reflection) center / cover;
+
+  opacity: 0.46;
+  z-index: -1;
+}
+#inspect {
+  cursor: zoom-in;
+  position: relative;
+  max-width: 90%;
+}
+.reproduction {
+  display: block;
+  max-width: 100%;
+  max-height: clamp(260px, calc(100dvh - 350px), 65dvh);
+  width: auto;
+  height: auto;
+  background-size: 100% 100%;
+  box-shadow:
+    0 10px 42px #0008,
+    0 0 0 1px #faddab55;
+  transition: scale 0.4s;
+}
+#inspect:hover img {
+  scale: 1.01;
+}
+#inspect .pill {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  padding: 0 15px;
+  height: 38px;
+  background: #110c08a8;
+  font-size: 13px;
+  gap: 7px;
+}
+#inspect:hover .pill {
+  background: #21170ed6;
+}
+.detail aside {
+  width: min(100%, 1020px);
+  border-radius: 30px;
+  padding: 24px 32px 16px;
+}
+.label {
+  display: grid;
+  grid-template-columns: 44% 1fr;
+  align-items: center;
+  gap: 32px;
+}
+.identity {
+  min-width: 0;
+}
+.detail-tools,
+.art-navigation {
+  display: flex;
+  align-items: center;
+}
+.detail-tools {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+#location {
+  color: #ffe1b2;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+#location:hover {
+  color: white;
+}
+#art-title {
+  font-size: clamp(32px, 2.7vw, 42px);
+  margin: 0;
+  text-wrap: balance;
+}
+.byline {
+  font: 500 21px/1.25 var(--serif);
+  color: #ffe0b1;
+  margin-top: 8px;
+}
+.description {
+  border-left: 1px solid #fff4de40;
+  padding-left: 30px;
+}
+.description .note {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+.description .meta {
+  color: #ede4d9;
+  font:
+    500 13px/1.55 'Manrope Variable',
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.art-navigation {
+  border-top: 1px solid #fff4de36;
+  margin-top: 18px;
+  padding-top: 13px;
+  gap: 22px;
+  justify-content: center;
+}
+.art-navigation span {
+  font-size: 12px;
+  color: var(--ink);
+}
+@media (max-width: 850px) {
+  .detail {
+    padding: 78px 4vw 28px;
+    gap: 20px;
+  }
+  #inspect {
+    max-width: 100%;
+  }
+  .reproduction {
+    max-height: 46dvh;
+  }
+  .detail aside {
+    max-width: 610px;
+    padding: 18px 22px;
+    border-radius: 25px;
+  }
+  .label {
+    display: block;
+  }
+  .description {
+    border: 0;
+    padding: 0;
+    margin-top: 18px;
+  }
+  #art-title {
+    font-size: clamp(28px, 8vw, 38px);
+  }
+  .byline {
+    font-size: 20px;
+  }
+  #inspect .pill {
+    height: 34px;
+    bottom: 10px;
+    right: 10px;
+    padding: 0 11px;
+  }
+}
+@media (max-height: 740px) and (min-width: 851px) {
+  .detail aside {
+    padding: 16px 24px 12px;
+  }
+  .art-navigation {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .description .note {
+    font-size: 14px;
+  }
+  #art-title {
+    font-size: 30px;
+  }
+}
+
+@media (pointer: coarse) {
+  /* A scrolling dialog must not take another full-resolution snapshot of the scene. */
+  #panel,
+  #viewer {
+    overscroll-behavior: contain;
+  }
+  .detail aside,
+  .art-card + .save,
+  .panel-close,
+  .viewer-close,
+  #inspect .pill,
+  .scale-tools,
+  .leave-zoom {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .detail aside {
+    background-color: #1b1410a8;
+  }
+  .art-card + .save,
+  .panel-close,
+  .viewer-close,
+  #inspect .pill,
+  .scale-tools,
+  .leave-zoom {
+    background-color: #150f0cd1;
+  }
+  .art-card:hover img,
+  .room-grid button:hover .room-image {
+    transform: none;
+  }
+}
