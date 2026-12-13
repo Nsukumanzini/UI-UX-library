@@ -1,108 +1,59 @@
-import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
-import { type Room, type Quad, type Work, rooms, wrap } from './collection'
+import { Matrix4, Vector3 } from 'three'
+import { works, wrap, type Work } from './collection'
 import { get, icon, clamp, reduced } from './ui'
+import { renderer } from './renderer'
+import { halls } from './architecture'
+import { camera, position, fit } from './walk'
 
-import { renderer, X, Y, focal, step } from './renderer'
-const camera = new PerspectiveCamera(50, 1, 1, 10000)
-const screen = new Matrix4()
-const view = new Matrix4()
-function surface(dx = 0, dy = 0, k = 1) {
-  return new Matrix4().set(1, 0, 0, -X, 0, -1, 0, Y, 0, 0, 1, -focal, dx, dy, 0, k)
-}
-type Target = { button: HTMLButtonElement; corners: Vector3[]; index: number; reach: number }
-
-function buildRoom(room: Room, open: (work: Work) => void) {
-  const targets: Target[] = []
-  const [l, , r] = room.bounds
-  const left = surface(1 / (l - X), 0, X / (X - l))
-  const right = surface(1 / (r - X), 0, X / (X - r))
-  const frame = surface(0, 0, 1.045)
-  const [a, c, d, e] = room.canvas
-
-  function hang(index: number, wall: Matrix4, [u, v, v2, s, q, q2]: Quad) {
-    // Rectify the artwork between the vertical edges of the photographed frame.
-    const h1 = v2 - v,
-      h2 = q2 - q,
-      ratio = h1 / h2
-    const width = index ? 400 : 1500,
-      height = index ? 620 : 900
-    const rect = new Matrix4().set(
-      (s * ratio - u) / width,
-      0,
-      0,
-      u,
-      (q * ratio - v) / width,
-      h1 / height,
-      0,
-      v,
-      0,
-      0,
-      1,
-      0,
-      (ratio - 1) / width,
-      0,
-      0,
-      1,
-    )
-    const mount = wall.clone().multiply(rect)
-    const work = room.works[index]
+const count = works.length,
+  view = new Matrix4(),
+  point = new Vector3()
+function targets(open: (work: Work) => void) {
+  return works.map((work) => {
     const button = document.createElement('button')
-    button.className = 'target ' + (index ? 'lateral' : 'main-art')
+    button.hidden = true
     button.innerHTML = `<span class="beacon">${icon('plus', 20)}</span><span class="tip">View artwork</span>`
     button.ariaLabel = 'View ' + work.title + ' by ' + work.artist
     button.onclick = () => open(work)
     get('#hits').append(button)
-    const corners = [
-      [0, 0],
-      [width, 0],
-      [0, height],
-      [width, height],
-    ].map(([i, j]) => new Vector3(i, j, 0).applyMatrix4(mount))
-    targets.push({ button, corners, index, reach: Math.min(Math.abs(X - u), Math.abs(X - s)) })
-  }
-  hang(0, frame, [a, c, e, d, c, e])
-  hang(1, left, room.left)
-  hang(2, right, room.right)
-  return targets
+    return button
+  })
 }
-
-const mvp = new Matrix4(),
-  point = new Vector3()
-function hitAreas(targets: Target[], active: boolean, width: number, span: number) {
-  if (!active) {
-    for (const t of targets) t.button.hidden = true
+function place(button: HTMLButtonElement, corners: Vector3[], w: number, h: number, main: boolean) {
+  let l = Infinity,
+    t = Infinity,
+    r = -Infinity,
+    b = -Infinity
+  for (const p of corners) {
+    point.copy(p).applyMatrix4(view)
+    const x = ((point.x + 1) * w) / 2,
+      y = ((1 - point.y) * h) / 2
+    l = Math.min(l, x)
+    t = Math.min(t, y)
+    r = Math.max(r, x)
+    b = Math.max(b, y)
+  }
+  l = Math.max(l, 0)
+  r = Math.min(r, w)
+  if (r - l < 20 || b - t < 10) {
+    button.hidden = true
     return
   }
-  for (const { button, corners, index, reach } of targets) {
-    let l = Infinity,
-      t = Infinity,
-      r = -Infinity,
-      b = -Infinity
-    for (const p of corners) {
-      point.copy(p).applyMatrix4(mvp)
-      l = Math.min(l, point.x)
-      t = Math.min(t, point.y)
-      r = Math.max(r, point.x)
-      b = Math.max(b, point.y)
-    }
-    // Use the neutral field of view for side targets so parallax cannot
-    // hide a control while the user is reaching for it. Include the frame.
-    button.hidden = reach > span / 2 - 3
-    if (button.hidden) continue
-    let visibleLeft = Math.max(0, l),
-      visibleRight = Math.min(width, r)
-    if (index === 1) visibleRight = Math.max(visibleRight, visibleLeft + 54)
-    if (index === 2) visibleLeft = Math.min(visibleLeft, visibleRight - 54)
-    const size = visibleRight - visibleLeft
-    const margin = Math.min(48, (r - l) * 0.083, (b - t) * 0.15)
-    button.style.cssText = `left:${visibleLeft}px;top:${t}px;width:${size}px;height:${b - t}px;--x:${index ? clamp(size / 2, 27 - visibleLeft, width - visibleLeft - 27) : r - visibleLeft - margin}px;--y:${index ? (b - t) * 0.5 : b - t - margin}px`
-  }
+  button.className = 'target ' + (main ? 'main-art' : 'lateral')
+  const width = r - l,
+    height = b - t,
+    margin = clamp(Math.min(width * 0.1, height * 0.16), 20, 48)
+  button.style.cssText = `left:${l}px;top:${t}px;width:${width}px;height:${height}px;--x:${main ? width - margin : clamp(width / 2, 27 - l, w - l - 27)}px;--y:${main ? height - margin : height / 2}px`
+  button.hidden = false
 }
-
-export function tour(onRoom: (n: number) => void, onWork: (work: Work) => void) {
-  const stage = get('#stage')
-  const spaces = rooms.map((room) => buildRoom(room, onWork))
-  const plaque = get('.plaque')
+export function tour(
+  onStop: (n: number) => void,
+  onWork: (work: Work) => void,
+  onStep: (power: number) => void,
+) {
+  const stage = get('#stage'),
+    plaque = get('.plaque'),
+    buttons = targets(onWork)
   const touch = matchMedia('(pointer:coarse)').matches
   const dust = get('#motes')
   if (!touch && !reduced.matches)
@@ -124,8 +75,6 @@ export function tour(onRoom: (n: number) => void, onWork: (work: Work) => void) 
     frame = 0,
     approach = 0,
     zoom = 0
-  let aim = 0,
-    travel = 0
   let glide: { from: number; start: number; duration: number; initial: number } | null = null
   let drag: {
     id: number
@@ -164,9 +113,9 @@ export function tour(onRoom: (n: number) => void, onWork: (work: Work) => void) 
     y = smooth(y, my, 4.5)
     zoom = smooth(zoom, approach, 7)
     if (reduced.matches) {
-      progress = target
+      if (!drag?.axis) progress = target
       glide = null
-    } else if (drag?.axis) progress = target
+    } else if (drag?.axis) progress = smooth(progress, target, 14)
     else if (glide) {
       // Continuous tangent at release, with a smooth ease into the next viewing position.
       const t = clamp((now - glide.start) / glide.duration, 0, 1)
@@ -178,98 +127,118 @@ export function tour(onRoom: (n: number) => void, onWork: (work: Work) => void) 
         glide = null
       }
     }
+    const shown = wrap(Math.round(progress), count)
+    if (shown !== showing && !drag?.axis) {
+      showing = shown
+      onStop(shown)
+    }
     const w = stage.clientWidth,
       h = stage.clientHeight
     if (!w || !h) return
-    const aspect = w / h
-    const portrait = clamp((1.28 - aspect) / 0.65, 0, 1)
-    // Keep the focal canvas in view across phones, tablets and ultrawides.
-    const visibleWidth = clamp(1090 * aspect, 890, 1600)
-    const visibleHeight = clamp(visibleWidth / aspect, 830, Math.max(975, (visibleWidth / aspect) * 0.8))
-    const fov = (2 * Math.atan(visibleHeight / (2 * focal)) * 180) / Math.PI
-    const turning = Math.sin(progress * Math.PI) ** 2
-    travel = Math.sin(progress * 2 * Math.PI)
-    camera.fov = fov
-    camera.aspect = visibleWidth / visibleHeight
-    const push = (intro * 56 + zoom * 300) * (1 - portrait * 0.55)
-    // A shallow arc carries the eye forward and sideways through the turn.
-    // A slight rise at mid-stride follows the camera without head-bob oscillations.
-    camera.position.set(
-      x * 28 + zoom * aim * 160 + travel * 46,
-      -y * 21 + zoom * 30 + turning * 12,
-      -push - turning * 76,
+    const { i, s, sy, pace } = position(progress, w, h, x, y, intro, zoom, reduced.matches)
+    const room = halls[i],
+      mount = room.mounts[s]
+    if (
+      glide &&
+      !reduced.matches &&
+      lastStride >= 0 &&
+      Math.abs(Math.floor(pace) - Math.floor(lastStride)) === 1
     )
-    camera.rotation.set(y * 0.008 - turning * 0.01, x * 0.007 - zoom * aim * 0.18, -travel * 0.009, 'YXZ')
-    camera.updateProjectionMatrix()
-    camera.updateMatrixWorld()
-    const compact = h < 880 && w <= 760 && (h > 560 || aspect <= 1)
-    const sy =
-      h * ((compact ? (aspect < 0.65 ? 0.46 : 0.425) : 0.49) - 0.03 * portrait) +
-      h * 0.037 * clamp(aspect - 1.78, 0, 1)
-    screen.set(w / 2, 0, 0, w / 2, 0, -h / 2, 0, sy, 0, 0, 0, 0, 0, 0, 0, 1)
-    view.copy(screen).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse)
-    scene.begin(w, h)
-    for (let i = 0; i < spaces.length; i++) {
-      const offset = wrap(i - progress + 2.5) - 2.5
-      if (Math.abs(offset) < 1) {
-        mvp.makeRotationY(-offset * step).premultiply(view)
-        scene.draw(i, mvp, offset, x * 0.54 + travel, visibleWidth, visibleHeight, sy)
-      }
-      hitAreas(spaces[i], !drag?.axis && Math.abs(offset) < 0.075 && current === i, w, visibleWidth)
+      onStep(Math.min(1, Math.abs(pace - lastStride) / dt / 4))
+    lastStride = glide ? pace : -1
+    view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    scene.draw(progress, w, h, view, camera.matrixWorld, sy)
+    const settled = !drag?.axis && !glide && zoom < 0.03
+    for (const [index, btn] of buttons.entries()) {
+      if (!settled || (index !== current && (s !== 0 || scene.flat || Math.floor(index / 3) !== i)))
+        btn.hidden = true
     }
-    // Anchor the information to the gilded frame, including the camera parallax.
-    const offset = wrap(current - progress + 2.5) - 2.5
-    plaque.hidden = !!drag?.axis || Math.abs(offset) > 0.025 || zoom > 0.03
-    if (!plaque.hidden) {
-      const [left, , right, bottom] = rooms[current].frame
-      mvp.makeRotationY(-offset * step).premultiply(view)
-      point
-        .set((left + right) / 2 - X, Y - bottom, -focal)
-        .divideScalar(1.045)
-        .applyMatrix4(mvp)
+    plaque.hidden = !settled
+    if (settled) {
+      if (scene.flat) {
+        // Match the 2D fallback to the same glass card and clickable frame.
+        const scale = fit(i, s, w, h),
+          factor = scale.sx
+        const cx = w / 2 + (s ? 0 : mount.center.x * factor),
+          cy = sy + (room.eye - mount.center.y) * scale.sy
+        view.makeScale(2 / w, -2 / h, 1).setPosition(-1, 1, 0)
+        const lower = cy + mount.height * scale.sy * 0.5,
+          half = mount.width * factor * 0.5
+        place(
+          buttons[current],
+          [new Vector3(cx - half, cy - mount.height * scale.sy * 0.5, 0), new Vector3(cx + half, lower, 0)],
+          w,
+          h,
+          true,
+        )
+        point.set(cx, lower, 0)
+      } else {
+        place(buttons[current], mount.corners, w, h, true)
+        if (!s) room.lateral.forEach((corners, k) => place(buttons[i * 3 + 2 - k], corners, w, h, false))
+        point.copy(mount.foot).applyMatrix4(view)
+        point.set((point.x + 1) * w * 0.5, (1 - point.y) * h * 0.5, 0)
+      }
       const cx = clamp(point.x, plaque.offsetWidth / 2 + 8, w - plaque.offsetWidth / 2 - 8)
       plaque.style.left = cx + 'px'
       plaque.style.top = point.y + 'px'
       plaque.style.setProperty('--shine', 40 + x * 35 + '%')
     }
-    dust.style.transform = `translate(${-x * 18 - turning * 45}px,${-y * 15}px)`
+    dust.style.transform = 'translate(' + -x * 18 + 'px,' + -y * 15 + 'px)'
     if (approach && zoom > 0.97) {
-      // The opaque viewer now covers the camera. Nothing needs to be drawn under it.
       zoom = approach
       return
     }
-    if (intro || glide || progress !== target || x !== mx || y !== my || zoom !== approach) wake()
+    if (
+      intro ||
+      glide ||
+      (!reduced.matches && progress !== target) ||
+      x !== mx ||
+      y !== my ||
+      zoom !== approach
+    )
+      wake()
   }
-  function go(n: number, velocity?: number) {
-    const now = performance.now()
-    if (glide && velocity === undefined) {
-      // Carry the camera's speed into another step when the user keeps scrolling.
-      const t = clamp((now - glide.start) / glide.duration, 0, 1)
-      velocity =
-        ((1 - t) * (6 * t * (target - glide.from) + (1 - 3 * t) * glide.initial) * 1000) / glide.duration
-    }
-    velocity ??= 0
-    const next = wrap(n)
-    const around = Math.round(progress)
-    target = around + wrap(next - around + 2) - 2
+  let lastStride = -1,
+    showing = 0
+  function go(n: number, velocity = 0, jump = false) {
+    const next = wrap(n, count)
+    const around = Math.round(progress),
+      half = Math.floor(count / 2)
+    target = around + wrap(next - around + half, count) - half
     const distance = target - progress
-    const duration = clamp(380 + Math.abs(distance) * 520 - Math.abs(velocity) * 90, 320, 1140)
+    const crossing = wrap(Math.floor(Math.min(progress, target) + 0.0001), 3) === 2
+    const throughDoor = crossing || Math.abs(distance) > 1.02
+    const time = throughDoor ? 3200 : 1750
+    const duration = clamp(
+      (time * Math.abs(distance) ** 0.76) / (1 + Math.min(0.38, Math.abs(velocity) * 0.19)),
+      340,
+      3650,
+    )
+    const direct = jump && Math.abs(distance) > 1.05
     glide =
-      distance && !reduced.matches
+      distance && !direct && !reduced.matches
         ? {
             from: progress,
-            start: now,
+            start: performance.now(),
             duration,
             initial:
               Math.sign(distance) *
-              clamp((Math.sign(distance) * velocity * duration) / 1000, 0, Math.abs(distance) * 2),
+              clamp(
+                (Math.sign(distance) * velocity * duration) / 1000,
+                0,
+                Math.abs(distance) * (throughDoor ? 1.05 : 1.5),
+              ),
           }
         : null
-    if (!glide) progress = target
-    scene.prepare(next)
+    if (!glide) {
+      progress = target
+      if (direct && !reduced.matches) {
+        intro = 1
+        stage.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 375, easing: 'ease-out' })
+      }
+    }
     if (current !== next) {
       current = next
-      onRoom(next)
       plaque.hidden = true
     }
     wake()
@@ -320,7 +289,8 @@ export function tour(onRoom: (n: number) => void, onWork: (work: Work) => void) 
       drag.speed = drag.speed * 0.52 + clamp(speed, -3, 3) * 0.48
       drag.delta = delta
       drag.last = ev.timeStamp
-      target = drag.from + clamp(delta, -1, 1) * (touch ? 0.72 : 0.93)
+      const crossing = wrap(Math.floor(drag.from + (delta < 0 ? -0.0001 : 0)), 3) === 2
+      target = drag.from + clamp(delta, -1, 1) * (touch ? (crossing ? 0.44 : 0.65) : 0.93)
       mx = my = 0
       wake()
     } else if (ev.pointerType === 'mouse' && !reduced.matches && !document.querySelector('dialog[open]')) {
@@ -341,7 +311,6 @@ export function tour(onRoom: (n: number) => void, onWork: (work: Work) => void) 
       Math.abs(gesture.delta) > 0.12 || (Math.abs(gesture.delta) > 0.035 && Math.abs(velocity) > 0.55)
     const next =
       flick && ev.type === 'pointerup' ? Math.round(gesture.from) + Math.sign(gesture.delta) : current
-    progress = target
     go(next, velocity)
   }
   window.addEventListener('pointerup', release)
@@ -379,6 +348,12 @@ export function tour(onRoom: (n: number) => void, onWork: (work: Work) => void) 
       direction = Math.sign(delta)
       wheel += delta
       if (Math.abs(wheel) > 40) {
+        // A sustained wheel must not accelerate past several paintings or
+        // reverse around the loop. Allow immediate deliberate reversals.
+        if (glide && Math.sign(target - progress) === direction && Math.abs(target - progress) > 0.025) {
+          wheel = 0
+          return
+        }
         move(direction)
         idle = now + 760
         wheel = 0
@@ -388,17 +363,18 @@ export function tour(onRoom: (n: number) => void, onWork: (work: Work) => void) 
   )
   window.addEventListener('resize', wake)
   window.addEventListener('pageshow', wake)
-  onRoom(0)
+  onStop(0)
   wake()
   return {
-    go,
+    room: (i: number) => go(i * 3, 0, true),
+    visit: (work: Work) => go(works.indexOf(work), 0, true),
     move,
-    focus: (value: boolean, direction = 0) => {
-      if (value) aim = direction
+    focus: (value: boolean) => {
       approach = +value
       mx = my = 0
       wake()
     },
-    index: () => current,
+    index: () => Math.floor(current / 3),
+    work: () => works[current],
   }
 }

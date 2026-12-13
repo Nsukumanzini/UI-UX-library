@@ -91,4 +91,35 @@ export function setupSound(button: HTMLElement) {
     }
     volume.gain.setTargetAtTime(playing ? 0.64 : 0, ctx.currentTime, 0.14)
   }
+
+  // A soft heel and sole, with the same room impulse as the piano.
+  // Reuse one short sample and vary its playback rate from step to step.
+  let sole: AudioBuffer | undefined,
+    lastStep = -1
+  return (power: number) => {
+    if (!playing || !ctx || power < 0.14 || ctx.currentTime - lastStep < 0.17) return
+    lastStep = ctx.currentTime
+    if (!sole) {
+      sole = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.19), ctx.sampleRate)
+      const a = sole.getChannelData(0)
+      let low = 0
+      for (let i = 0; i < a.length; i++) {
+        const t = i / ctx.sampleRate
+        low = low * 0.92 + (Math.random() * 2 - 1) * 0.08
+        const hit = Math.exp(-32 * t) * Math.min(1, t * 290)
+        a[i] =
+          (0.32 * Math.sin(2 * Math.PI * (111 - 140 * t) * t) + low) * hit +
+          low * 0.38 * Math.exp(-Math.abs(t - 0.078) * 43)
+      }
+    }
+    const tap = ctx.createBufferSource(),
+      gain = ctx.createGain()
+    tap.buffer = sole
+    tap.playbackRate.value = 0.87 + Math.random() * 0.19
+    gain.gain.value = 0.18 * power
+    tap.connect(gain)
+    gain.connect(volume)
+    gain.connect(hall)
+    tap.start()
+  }
 }

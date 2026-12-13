@@ -66,7 +66,7 @@ export const rooms: Room[] = [
   {
     id: 'marble',
     name: 'The Marble Hall',
-    bounds: [135, 60, 1537, 815],
+    bounds: [135, 60, 1445, 815],
     frame: [501, 266, 1158, 648],
     canvas: [545, 308, 1115, 607],
     left: [170, 462, 631, 221, 477, 635],
@@ -216,7 +216,9 @@ export const rooms: Room[] = [
     ],
   },
 ]
-export const works = rooms.flatMap((room) => room.works)
+// From the central painting, the tour turns right and follows the long wall.
+export const itinerary = (room: Room) => [room.works[0], room.works[2], room.works[1]]
+export const works = rooms.flatMap(itinerary)
 export const roomOf = (work: Work) => rooms.findIndex((room) => room.works.includes(work))
 export const num = (n: number) => String(n).padStart(2, '0')
 export const wrap = (n: number, length = rooms.length) => ((n % length) + length) % length

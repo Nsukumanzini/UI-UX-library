@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { rooms, works } from '../src/collection'
 
 test.beforeEach(async ({ page }) => {
@@ -12,35 +12,67 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('h1')).toHaveText(rooms[0].name)
 })
 
-test('turn, drag, wheel and visit each room', async ({ page }) => {
+async function expectStop(page: Page, index: number) {
+  const work = works[index]
+  const room = Math.floor(index / 3)
+  const plaque = page.locator('.plaque')
+  await expect(plaque.locator('strong')).toHaveText(work.title)
+  await expect(plaque).toBeVisible()
+  await expect(plaque).toContainText(work.artist)
+  await expect(page.locator('.main-art:visible')).toHaveAccessibleName(
+    'View ' + work.title + ' by ' + work.artist,
+  )
+  await expect(page.locator('h1')).toHaveText(rooms[room].name)
+  await expect(page.locator('#steps button').nth(room)).toHaveAttribute('aria-current', 'true')
+  await expect(page.locator('.count')).toHaveText('Artwork ' + String(index + 1).padStart(2, '0') + ' / 15')
+}
+
+test('drag, reverse and walk through the first doorway in both directions', async ({ page }) => {
   await page.mouse.move(900, 390)
   await page.mouse.down()
   await page.mouse.move(530, 410, { steps: 4 })
   await page.mouse.up()
-  await expect(page.locator('h1')).toHaveText(rooms[1].name)
+  await expectStop(page, 1)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.keyboard.press('ArrowRight')
-  await expect(page.locator('h1')).toHaveText(rooms[2].name)
+  await expectStop(page, 2)
+  await page.mouse.wheel(0, 100)
+  await expect(page.locator('.plaque')).toBeHidden()
+  await expectStop(page, 3)
+  await page.keyboard.press('ArrowUp')
+  await expectStop(page, 2)
   await page.mouse.wheel(0, -100)
-  await expect(page.locator('h1')).toHaveText(rooms[1].name)
+  await expectStop(page, 1)
   await page.locator('#index').click()
   await page.locator('[data-room="4"]').click()
-  await expect(page.locator('h1')).toHaveText(rooms[4].name)
-  await page.locator('#next').click()
-  await expect(page.locator('h1')).toHaveText(rooms[0].name)
-  await page.locator('#previous').click()
-  await expect(page.locator('h1')).toHaveText(rooms[4].name)
+  await expectStop(page, 12)
+})
+
+test('all fifteen paintings and their glass cards are reachable on the tour', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  for (const [i, r] of rooms.entries()) {
-    await page.locator('#steps button').nth(i).click()
-    await expect(page.locator('h1')).toHaveText(r.name)
-    for (const work of r.works) {
-      const target = page.getByRole('button', { name: 'View ' + work.title })
-      await target.click()
-      await expect(page.locator('#art-title')).toHaveText(work.title)
-      await page.keyboard.press('Escape')
-    }
+  expect(new Set(works.map((w) => w.id)).size).toBe(15)
+  for (const [index, work] of works.entries()) {
+    await expectStop(page, index)
+    await page.locator('.main-art:visible').click()
+    await expect(page.locator('#art-title')).toHaveText(work.title)
+    await page.keyboard.press('Escape')
+    await page.locator('#next').click()
   }
+  await expectStop(page, 0)
+  await page.locator('#previous').click()
+  await expectStop(page, 14)
+  for (const i of [0, 3, 2, 1, 4]) {
+    await page.locator('#steps button').nth(i).click()
+    await expectStop(page, 3 * i)
+  }
+})
+
+test('locating a side painting in the collection lands on that exact painting', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('nav [data-action=collection]').click()
+  await page.locator('.art-card').nth(7).click()
+  await page.locator('#location').click()
+  await expectStop(page, 7)
 })
 
 test('catalog search, filtering, saving, reloading and visiting a work', async ({ page }) => {
@@ -111,7 +143,7 @@ test.describe('phone', () => {
     expect(w * h).toBeLessThanOrEqual(950000)
     await page.setViewportSize({ width: 390, height: 760 })
     await expect.poll(dimensions).toEqual([w, h])
-    for (const [delta, room] of [
+    for (const [delta, stop] of [
       [-170, 1],
       [170, 0],
     ]) {
@@ -121,7 +153,7 @@ test.describe('phone', () => {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + delta }] })
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-      await expect(page.locator('h1')).toHaveText(rooms[room].name)
+      await expectStop(page, stop)
       await expect(page.getByRole('dialog')).toHaveCount(0)
       await expect(card).toBeVisible()
     }
@@ -131,7 +163,11 @@ test.describe('phone', () => {
     await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => !!c.getContext('2d'))).toBe(true)
     await page.locator('#next').tap()
     await expect(card).toBeVisible()
-    await expect(card).toContainText(rooms[1].works[0].title)
+    await expectStop(page, 1)
+    await page.locator('#next').tap()
+    await expectStop(page, 2)
+    await page.locator('#next').tap()
+    await expectStop(page, 3)
   })
   test('scroll the catalog and release the large image after zoom', async ({ page }) => {
     await page.locator('#menu').tap()
@@ -160,7 +196,7 @@ test.describe('phone', () => {
     ] as const) {
       await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 380 }] : [] })
     }
-    await expect(page.locator('h1')).toHaveText(rooms[1].name)
+    await expectStop(page, 1)
     await page.locator('#menu').tap()
     await page.locator('.menu-links [data-action=collection]').tap()
     await page.locator('.art-card').first().tap()
@@ -171,13 +207,14 @@ test.describe('phone', () => {
     await page.locator('.panel-close').tap()
     await page.setViewportSize({ width: 844, height: 390 })
     await page.locator('#next').tap()
-    await expect(page.locator('h1')).toHaveText(rooms[2].name)
+    await expectStop(page, 2)
     await page.locator('#index').tap()
     await expect(page.locator('.room-grid')).toBeVisible()
   })
 })
 
 test('glass labels sit below the artwork and match the displayed work', async ({ page }) => {
+  test.slow()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const [width, height] of [
     [1440, 900],
@@ -185,16 +222,18 @@ test('glass labels sit below the artwork and match the displayed work', async ({
     [844, 390],
   ]) {
     await page.setViewportSize({ width, height })
-    for (const [index, room] of rooms.entries()) {
-      await page.locator('#steps button').nth(index).click()
+    for (const [index, work] of works.entries()) {
+      if (index === 0) await page.locator('#steps button').first().click()
+      else await page.locator('#next').click()
+      await expectStop(page, index)
       const plaque = page.locator('.plaque')
       await expect(plaque).toBeVisible()
-      await expect(plaque).toContainText(room.works[0].title)
+      await expect(plaque).toContainText(work.title)
       const frame = await page.locator('.main-art:visible').boundingBox()
       const position = await plaque.boundingBox()
       expect(position!.y).toBeGreaterThan(frame!.y + frame!.height)
       await plaque.click()
-      await expect(page.locator('aside.glass')).toContainText(room.works[0].artist)
+      await expect(page.locator('aside.glass')).toContainText(work.artist)
       await page.locator('.reproduction').evaluate((img: HTMLImageElement) => img.decode())
       await expect
         .poll(() =>

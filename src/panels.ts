@@ -128,7 +128,7 @@ export function setupPanels(
       `<div class="about-image"></div>
       <section>${label('About the gallery')}
       <p>Aurelle is an imaginary private house with five rooms and fifteen paintings. Each room brings together a different way of looking, from the distant light in Bierstadt’s mountains to the blocks of color in Mondrian’s studio.</p>
-      <p>Swipe up or sideways to move between rooms. You can also scroll or use the arrow keys. Select a painting to read its story, zoom in or save it to your collection on this device.</p>
+      <p>Scroll, swipe or use the arrow keys to visit each painting. After the third work in each room, the tour leads you through a doorway into the next one. Select a painting to read its story, zoom in or save it to your collection on this device.</p>
       <button class="pill" data-action="rooms">Explore rooms ${icon('arrow', 19)}</button>
       <p class="credit">The interiors are AI-generated. The featured paintings are digital reproductions sourced from <a href="/sources.txt" target="_blank" rel="noopener">Wikimedia Commons</a>. Open a work to see its full composition.</p></section>`,
     )
@@ -136,7 +136,6 @@ export function setupPanels(
   const actions: Record<string, () => void> = {
     gallery: () => {
       panel.close()
-      go(index())
     },
     collection,
     rooms: roomPicker,

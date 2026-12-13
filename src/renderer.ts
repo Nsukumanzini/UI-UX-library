@@ -1,102 +1,86 @@
 import { Matrix4 } from 'three'
-import { rooms, type Room } from './collection'
+import { rooms, wrap } from './collection'
 import { clamp } from './ui'
+import { halls } from './architecture'
+import { bay, entry, doorHalf, lintel, X, Y } from './plan'
+import { fit } from './walk'
 
-export const W = 1672,
-  H = 941,
-  X = W / 2,
-  Y = H / 2
-export const step = (2 * Math.PI) / rooms.length
-export const focal = X / Math.tan(step / 2)
-
-// A calibrated perspective texture. The third coordinate is reciprocal
-// depth, so lines on the ceiling and floor stay straight during a camera turn.
-export function roomMesh(room: Room) {
-  const vertices: number[] = []
-  type Vertex = [number, number, number]
-  function face(...points: Vertex[]) {
-    for (let i = 1; i + 1 < points.length; i++) vertices.push(...points[0], ...points[i], ...points[i + 1])
-  }
-  const [l, t, r, b] = room.bounds
-  const kl = X / (X - l),
-    kr = X / (r - X)
-  const tl: Vertex = [l, t, 1],
-    tr: Vertex = [r, t, 1],
-    bl: Vertex = [l, b, 1],
-    br: Vertex = [r, b, 1]
-  const lt: Vertex = [0, Y + (t - Y) * kl, kl],
-    lb: Vertex = [0, Y + (b - Y) * kl, kl]
-  const rt: Vertex = [W, Y + (t - Y) * kr, kr],
-    rb: Vertex = [W, Y + (b - Y) * kr, kr]
-  const top = (u: number): Vertex => [u, -1250, (Y + 1250) / (Y - t)]
-  const base = (u: number): Vertex => [u, H + 1250, (Y + 1250) / (b - Y)]
-  face(top(0), top(W), rt, tr, tl, lt)
-  face(base(0), base(W), rb, br, bl, lb)
-  face(lt, tl, bl, lb)
-  face(tr, rt, rb, br)
-  face(tl, tr, br, bl)
-  // A lifted frame with a bevel and recessed canvas.
-  const rim = (rect: number[], depth: number): Vertex[] => {
-    const [x, y, right, bottom] = rect
-    return [
-      [x, y, depth],
-      [right, y, depth],
-      [right, bottom, depth],
-      [x, bottom, depth],
-    ]
-  }
-  const band = (outer: Vertex[], inner: Vertex[]) => {
-    for (let i = 0; i < 4; i++) {
-      const next = (i + 1) % 4
-      face(outer[i], outer[next], inner[next], inner[i])
-    }
-  }
-  const edge = room.frame.map((v, i) => v + (i < 2 ? -3 : 3))
-  const lip = room.canvas.map((v, i) => v + (i < 2 ? -3 : 3))
-  const frame = rim(room.frame, 1.062)
-  const inner = rim(lip, 1.062)
-  const canvas = rim(room.canvas, 1.045)
-  band(rim(edge, 1), frame)
-  band(frame, inner)
-  band(inner, canvas)
-  face(...canvas)
-  return new Float32Array(vertices)
-}
-
-export const vertex = `#version 300 es
-layout(location=0) in vec3 plane;
+const vertex = `#version 300 es
+layout(location=0) in vec3 position;
+layout(location=1) in vec4 material;
 uniform mat4 projection;
-uniform vec2 viewport;
-out vec2 coord;
+out vec3 p;
+out vec4 surface;
 void main(){
-  vec4 position = projection * vec4(plane.x-836.,470.5-plane.y,-${focal},plane.z);
-  gl_Position = vec4((position.xy*2.0/viewport-position.w)*vec2(1.,-1.),0.,position.w);
-  coord = plane.xy / vec2(1672.,941.);
+ gl_Position=projection*vec4(position,1.);
+ p=position;
+ surface=material;
 }`
 
-export const fragment = `#version 300 es
+const fragment = `#version 300 es
 precision highp float;
 uniform sampler2D atlas;
-uniform float turn;
-uniform float movement;
-uniform vec4 frame;
-in vec2 coord;
+uniform vec4 hall;
+uniform vec3 eye;
+uniform float wing;
+in vec3 p;
+in vec4 surface;
 out vec4 color;
+float mirrored(float n){return 1.-abs(mod(n,2.)-1.);}
 void main(){
-  vec2 uv = clamp(coord,0.,1.);
-  float extra = abs(coord.y-uv.y);
-  uv.y += (coord.y<0. ? 1. : -1.)*extra*.128;
-  vec3 texel=texture(atlas,uv).rgb;
-  // Grazing light on the gilding and the varnished floor.
-  vec2 d=min(coord-frame.xy,frame.zw-coord)*vec2(1.777,1.);
-  float edge=min(d.x,d.y);
-  float gilding=step(0.,edge)*(1.-smoothstep(.016,.047,edge));
-  float sweep=1.-smoothstep(.0,.24,abs(uv.x-.5-movement*.33+uv.y*.11));
-  float gloss=gilding*sweep*.22+smoothstep(.8,.98,coord.y)*movement*(uv.x-.5)*.3;
-  texel+=texel*texel*gloss*vec3(1.,.93,.72);
-  float seam=smoothstep(.012,.126,min(uv.x,1.-uv.x));
-  float light=mix(1.,seam,turn)*(1.-smoothstep(.00,.35,extra));
-  color=vec4(mix(vec3(.04,.026,.019),texel,light),1.);
+ float kind=surface.z, k=surface.w, H=hall.z, ref=hall.w;
+ vec2 uv=surface.xy;
+ float wall=min(hall.y-p.x,p.x-hall.x);
+ float door=1.-smoothstep(180.,335.,abs(p.z-660.));
+ float lengthwise = 1.-smoothstep(0.,395.,abs(hall.y-p.x));
+ if(kind>4.5){
+   float scale=1150./max(150.,-p.z);
+   float edge=abs(p.x)*scale;
+   float u = edge<836. ? edge : 836.-94.*mirrored((edge-836.)/145.);
+   uv=vec2(836.+sign(p.x)*u,470.5+(ref-p.y)*min(scale,1.49));
+   k*=1.-.6*smoothstep(-835.,-390.,p.z);
+ }else if(kind>2.5){
+   // Reproject the original parquet and ceiling onto horizontal planes.
+   // Continue the material in world coordinates outside the reference frustum.
+   bool floorPlane=kind<3.5;
+   float rise=floorPlane?ref:H-ref;
+   float reach=1150.*rise/470.5;
+   float scale=1150./max(reach,-p.z);
+   float over=max(0.,p.z+reach);
+   float tile=mirrored(over/(floorPlane?260.:425.));
+   float across=836.+p.x*scale;
+   float h=rise*scale-tile*(470.5-rise)*.78;
+   // Keep the chandelier in the centre of the Blue Salon.
+   if(!floorPlane && abs(H-687.)<.5){
+      across-=smoothstep(0.,148.,over)*292.;
+      k*=1.-.48*smoothstep(0.,120.,over);
+   }
+   uv=vec2(mirrored(across/1672.)*1672.,470.5+(floorPlane?h:-h));
+   float fade=smoothstep(0.,460.,over);
+   k*=mix(1.,floorPlane?.74:.53,fade);
+   k*=.58+.42*smoothstep(0.,114.,wall+door*230.);
+   k*=.7+.3*smoothstep(0.,120.,990.-p.z);
+   if(floorPlane){
+      float reflected=.5+.5*cos(p.z*.00952);
+      k+=lengthwise*(.26*reflected+.51*door);
+      k*=1.-.35*smoothstep(0.,92.,p.x-hall.y);
+   }
+ }else if(wing>.5){
+   uv=vec2(uv.x/1980.,(uv.y-hall.w-470.5+H)/H);
+   k*=.73+.27*smoothstep(0.,51.,p.y);
+ }
+ if(wing<.5)uv/=vec2(1672.,941.);
+ vec3 texel=texture(atlas,clamp(uv,.0004,.9996)).rgb;
+ if(kind>1.5 && kind<2.5){
+    vec3 v=normalize(eye-p);
+    float sheen=1.-smoothstep(.015,.29,abs(mix(v.x,v.z,wing)-.22*v.y));
+    k+=.14*sheen;
+ }
+ if(kind>2.5 && kind<3.5){
+   float beam=lengthwise*door*.09;
+   texel+=vec3(1.,.79,.55)*beam;
+ }
+ color=vec4(texel*k,1.);
 }`
 
 type Surface = { image: HTMLImageElement; map?: WebGLTexture }
@@ -114,7 +98,7 @@ export const resolution = (w: number, h: number, dpr: number, compact: boolean) 
 function device(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl2', {
     alpha: false,
-    depth: false,
+    depth: true,
     antialias: false,
     stencil: false,
     preserveDrawingBuffer: false,
@@ -137,30 +121,31 @@ function device(canvas: HTMLCanvasElement) {
   gl.useProgram(program)
   const uniform = (name: string) => gl.getUniformLocation(program, name)
   const projection = uniform('projection'),
-    viewport = uniform('viewport'),
-    turn = uniform('turn'),
-    movement = uniform('movement'),
-    frame = uniform('frame')
-  const geometry = rooms.map((room) => {
-    const mesh = roomMesh(room)
-    const buffer = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-    gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW)
-    return { buffer, count: mesh.length / 3 }
-  })
+    eye = uniform('eye'),
+    wing = uniform('wing'),
+    hall = uniform('hall')
+  function make(mesh: Float32Array) {
+    const buffer = gl!.createBuffer()
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, buffer)
+    gl!.bufferData(gl!.ARRAY_BUFFER, mesh, gl!.STATIC_DRAW)
+    return { buffer, count: mesh.length / 7 }
+  }
+  const geometry = halls.map((space) => [make(space.front), make(space.wing)])
   gl.enableVertexAttribArray(0)
-  gl.clearColor(0.04, 0.026, 0.019, 1)
+  gl.enableVertexAttribArray(1)
+  gl.enable(gl.DEPTH_TEST)
+  gl.depthFunc(gl.LEQUAL)
+  gl.clearColor(0.045, 0.029, 0.021, 1)
   const matrix = new Float32Array(16)
   return {
-    clear(w: number, h: number) {
+    clear() {
       gl.viewport(0, 0, canvas.width, canvas.height)
-      gl.uniform2f(viewport, w, h)
-      gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     },
     free(texture: Surface) {
       if (texture.map) gl.deleteTexture(texture.map)
     },
-    draw(texture: Surface, index: number, mvp: Matrix4, offset: number, travel: number) {
+    draw(texture: Surface, index: number, side: number, mvp: Matrix4, camera: Matrix4) {
       if (!texture.map) {
         texture.map = gl.createTexture()!
         gl.bindTexture(gl.TEXTURE_2D, texture.map)
@@ -170,15 +155,17 @@ function device(canvas: HTMLCanvasElement) {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texture.image)
       } else gl.bindTexture(gl.TEXTURE_2D, texture.map)
-      const { buffer, count } = geometry[index]
-      const [l, t, r, b] = rooms[index].frame
-      gl.uniform4f(frame, l / W, t / H, r / W, b / H)
-      gl.uniform1f(turn, clamp((Math.abs(offset) - 0.008) * 7, 0, 1))
-      gl.uniform1f(movement, travel)
+      const { buffer, count } = geometry[index][side]
+      const { L, R, H, eye: ref } = halls[index]
+      const a = camera.elements
+      gl.uniform3f(eye, a[12], a[13], a[14])
+      gl.uniform4f(hall, L, R, H, ref)
+      gl.uniform1f(wing, side)
       matrix.set(mvp.elements)
       gl.uniformMatrix4fv(projection, false, matrix)
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0)
+      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 12)
       gl.drawArrays(gl.TRIANGLES, 0, count)
     },
   }
@@ -188,7 +175,6 @@ export function renderer(container: HTMLElement, wake: () => void) {
   let canvas = document.createElement('canvas')
   const ready = new Map<string, Surface>()
   const waiting = new Map<string, HTMLImageElement>()
-  const folder = smallDevice ? 'mobile' : 'gallery'
   let gpu: ReturnType<typeof device> = null
   let flat: CanvasRenderingContext2D | null = null
   let width = 0,
@@ -230,36 +216,165 @@ export function renderer(container: HTMLElement, wake: () => void) {
     }
     img.src = path
   }
-  const path = (i: number, dir = folder) => '/' + dir + '/' + rooms[i].id + '.webp'
-  // Tiny previews cover intermediate rooms even while a full texture downloads.
-  load(path(0))
-  for (let i = 0; i < rooms.length; i++) load(path(i, 'preview'))
-  function prepare(index: number) {
-    const current = path(index)
-    // A rapid reversal may return to a cached room with a previous load in flight.
-    for (const [url, img] of waiting)
-      if (!url.startsWith('/preview/') && url !== current) {
+  const path = (i: number, side: number, small = false) => {
+    const dir = side
+      ? small
+        ? 'draft'
+        : smallDevice
+          ? 'compact'
+          : 'wings'
+      : small
+        ? 'preview'
+        : smallDevice
+          ? 'mobile'
+          : 'gallery'
+    return '/' + dir + '/' + rooms[i].id + '.webp'
+  }
+  const full = new Set<string>()
+  let last = ''
+  // Two detailed maps are sufficient, even inside a doorway. Prepare the
+  // adjoining room as soon as the last painting is approached.
+  function prepare(stop: number) {
+    const i = wrap(Math.floor(stop / 3)),
+      n = wrap(i + 1)
+    const s = wrap(stop, 3)
+    const key = i + ':' + (s >= 1.69 ? 'exit' : 'room')
+    if (key === last) return
+    last = key
+    const wanted = s >= 1.69 ? [path(i, 1), path(n, 0)] : [path(i, 0), path(i, 1)]
+    for (const url of full) {
+      if (wanted.includes(url)) continue
+      const item = ready.get(url)
+      if (item) {
+        gpu?.free(item)
+        ready.delete(url)
+      }
+      const img = waiting.get(url)
+      if (img) {
         waiting.delete(url)
         img.onload = img.onerror = null
         img.removeAttribute('src')
       }
-    if (ready.has(current)) {
-      const data = ready.get(current)!
-      ready.delete(current)
-      ready.set(current, data)
+      full.delete(url)
+    }
+    for (const url of wanted) {
+      full.add(url)
+      load(url)
+    }
+  }
+  function texture(i: number, side: number) {
+    return ready.get(path(i, side)) ?? ready.get(path(i, side, true))
+  }
+  load(path(0, 0, true))
+  prepare(0)
+  for (let i = 0; i < rooms.length; i++) {
+    load(path(i, 0, true))
+    load(path(i, 1, true))
+  }
+  const projected = new Matrix4(),
+    localCamera = new Matrix4()
+  function drawRoom(i: number, view: Matrix4, camera: Matrix4) {
+    for (let part = 0; part < 2; part++) {
+      const img = texture(i, part)
+      if (img) gpu!.draw(img, i, part, view, camera)
+    }
+  }
+  // The software path uses the same stops. Reveal the next gallery inside
+  // a clipped opening, then expand it past the viewport without extra canvases.
+  function flatWalk(ctx: CanvasRenderingContext2D, stop: number, w: number, h: number, sy: number) {
+    const i = wrap(Math.floor(stop / 3)),
+      local = wrap(stop, 3),
+      slot = Math.floor(local),
+      t = local - slot
+    const next = wrap(i + 1),
+      room = halls[i]
+    const ease = (v: number) => {
+      v = clamp(v, 0, 1)
+      return v * v * (3 - 2 * v)
+    }
+    const mix = (a: number, b: number, f: number) => a + (b - a) * f
+    const first = fit(i, 0, w, h),
+      second = fit(i, 1, w, h),
+      third = fit(i, 2, w, h),
+      dest = fit(next, 0, w, h)
+    function sheet(index: number, side: number, x: number, y: number, sx: number, sy: number) {
+      const image = texture(index, side)?.image
+      if (!image) return
+      const W = (side ? bay * 3 : 1672) * sx,
+        H = (side ? halls[index].H : 941) * sy
+      const edge = Math.max(1, Math.round(image.height * 0.05))
+      if (y > 0) ctx.drawImage(image, 0, 0, image.width, edge, x, 0, W, y + 0.5)
+      if (y + H < h)
+        ctx.drawImage(image, 0, image.height - edge, image.width, edge, x, y + H - 0.5, W, h - y - H + 1)
+      ctx.drawImage(image, x, y, W, H)
+    }
+    if (slot === 0 && !t) {
+      sheet(i, 0, w / 2 - X * first.sx, sy - Y * first.sy, first.sx, first.sy)
       return
     }
-    const full = Array.from(ready.keys()).filter((p) => !p.startsWith('/preview/'))
-    while (full.length >= 2) {
-      const stale = full.shift()!
-      gpu?.free(ready.get(stale)!)
-      ready.delete(stale)
+    const door = slot === 2
+    const pan = door ? ease(t / 0.39) : 0
+    const threshold = door ? ease((t - 0.25) / 0.43) : 0
+    const limit = Math.max(w / (doorHalf * 2), h / (lintel - room.eye), h / room.eye)
+    const sideScale = door
+      ? mix(third.sx, limit, threshold)
+      : slot === 1
+        ? mix(second.sx, third.sx, t)
+        : second.sx
+    const shift = slot === 0 ? (1 - t) * (w * 0.72 + bay * 0.5 * second.sx) : 0
+    const at = slot === 0 ? -bay : slot === 1 ? bay * (t - 1) : pan * bay
+    const x = w * 0.5 + shift - (entry + at) * sideScale
+    const portal = x + (entry + bay) * sideScale,
+      top = sy - (lintel - room.eye) * sideScale
+    // Give the first bay a continuous corner with the front wall.
+    if (x > 0) {
+      const sx = slot === 0 ? first.sx : Math.max(first.sx, x / (2 * X))
+      const edge = slot === 0 ? Math.max(x, w / 2 + X * sx - w * t) : x
+      sheet(i, 0, edge - 2 * X * sx, sy - Y * first.sy, sx, first.sy)
     }
-    load(current)
+    const right = x + bay * 3 * sideScale
+    if (threshold < 1) {
+      sheet(i, 1, x, sy - (room.H - room.eye) * sideScale, sideScale, sideScale)
+      if (right < w) {
+        const img = texture(i, 1)?.image
+        if (img)
+          ctx.drawImage(
+            img,
+            img.width * 0.955,
+            0,
+            img.width * 0.045,
+            img.height,
+            right - 0.5,
+            0,
+            w - right + 0.5,
+            h,
+          )
+      }
+    }
+    if (portal - doorHalf * sideScale < w) {
+      ctx.save()
+      if (threshold < 1) {
+        ctx.beginPath()
+        ctx.rect(portal - doorHalf * sideScale, top, 2 * doorHalf * sideScale, lintel * sideScale)
+        ctx.clip()
+      }
+      const f = ease((t - 0.33) / 0.67)
+      const near = Math.max(0.56, Math.min(0.88, 0.52 + threshold * 0.42))
+      const sx = Math.max(
+        Math.min(w / 2, doorHalf * sideScale) / X,
+        door ? dest.sx * mix(near, 1, f) : dest.sx * 0.56,
+      )
+      const yy = door ? dest.sy * mix(near, 1, f) : dest.sy * 0.56
+      sheet(next, 0, portal - X * sx, sy - Y * yy, sx, yy)
+      ctx.restore()
+    }
   }
   return {
-    prepare,
-    begin(w: number, h: number) {
+    get flat() {
+      return !gpu
+    },
+    draw(stop: number, w: number, h: number, view: Matrix4, camera: Matrix4, sy: number) {
+      prepare(stop)
       // Keep the backing buffer stable as Safari's address bar slides in and out.
       // The projection still tracks the actual viewport on every frame.
       const resize = !smallDevice || !sizedAt || width !== w || Math.abs(sizedAt - h) > sizedAt * 0.23
@@ -273,48 +388,22 @@ export function renderer(container: HTMLElement, wake: () => void) {
         if (canvas.width !== cw) canvas.width = cw
         if (canvas.height < ch) canvas.height = ch
       }
-      if (gpu) gpu.clear(w, h)
+      if (gpu) gpu.clear()
       else if (flat) {
         flat.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
         flat.fillStyle = '#0b0705'
         flat.fillRect(0, 0, w, h)
+        flatWalk(flat, stop, w, h, sy)
       }
-    },
-    draw(i: number, mvp: Matrix4, offset: number, travel: number, span: number, rise: number, sy: number) {
-      const texture = ready.get(path(i)) ?? ready.get(path(i, 'preview'))
-      if (!texture) return
-      if (gpu) gpu.draw(texture, i, mvp, offset, travel)
-      else if (flat) {
-        const alpha = clamp(1 - Math.abs(offset), 0, 1)
-        const w = (W * width) / span,
-          h = (H * height) / rise
-        const x = (width - w) / 2 + offset * width * 0.4
-        const y = sy - h / 2
-        flat.globalAlpha = alpha
-        flat.drawImage(texture.image, x, y, w, h)
-        // Carry the ceiling and parquet into the portrait margins without
-        // allocating another image or applying a full-screen blur.
-        if (y > 0 || y + h < height) {
-          flat.save()
-          flat.translate(x, y)
-          flat.scale(1, -1)
-          const edge = Math.max(1, Math.round(texture.image.height * 0.06))
-          if (y > 0) flat.drawImage(texture.image, 0, 0, texture.image.width, edge, 0, 0, w, y)
-          if (y + h < height)
-            flat.drawImage(
-              texture.image,
-              0,
-              texture.image.height - edge,
-              texture.image.width,
-              edge,
-              0,
-              y - height,
-              w,
-              height - y - h,
-            )
-          flat.restore()
-        }
-        flat.globalAlpha = 1
+      if (!gpu) return
+      const i = wrap(Math.floor(stop / 3))
+      drawRoom(i, view, camera)
+      const part = wrap(stop, 3)
+      if (part > 1.18) {
+        const transform = halls[i].next
+        projected.multiplyMatrices(view, transform)
+        localCamera.copy(transform).invert().multiply(camera)
+        drawRoom(wrap(i + 1), projected, localCamera)
       }
     },
   }

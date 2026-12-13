@@ -2,7 +2,7 @@ import { type Work, rooms, roomOf, works, num, wrap } from './collection'
 import { icon, previous, get, clamp, reduced } from './ui'
 import { favorite } from './panels'
 
-export function setupViewer(visit: (i: number) => void, focus: (on: boolean, direction?: number) => void) {
+export function setupViewer(visit: (work: Work) => void, focus: (on: boolean) => void) {
   const dialog = get<HTMLDialogElement>('#viewer')
   const compact = matchMedia('(pointer:coarse), (max-width:900px)').matches
   let sequence: Work[] = works,
@@ -67,7 +67,7 @@ export function setupViewer(visit: (i: number) => void, focus: (on: boolean, dir
     get('#location').onclick = () => {
       dialog.close()
       get<HTMLDialogElement>('#panel').close()
-      visit(room)
+      visit(w)
     }
     details.style.setProperty('--reflection', `url(/tones/${w.id}.webp)`)
     reproduction.alt = w.title
@@ -233,7 +233,7 @@ export function setupViewer(visit: (i: number) => void, focus: (on: boolean, dir
     sequence = all
     pos = sequence.indexOf(w)
     const direct = !get<HTMLDialogElement>('#panel').open
-    if (direct) focus(true, [0, -1, 1][rooms[roomOf(w)].works.indexOf(w)])
+    if (direct) focus(true)
     dialog.classList.toggle('approach', direct)
     update()
     dialog.showModal()

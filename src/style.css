@@ -783,3 +783,26 @@ h1 {
     bottom: auto;
   }
 }
+.room-info .count {
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  letter-spacing: 0.15em;
+}
+.room-info .count::before {
+  content: '';
+  height: 3px;
+  width: 3px;
+  background: var(--gold);
+  transform: rotate(45deg);
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .room-info .eyebrow:before {
+    display: none;
+  }
+  .room-info .eyebrow {
+    gap: 6px;
+    letter-spacing: 0.12em;
+  }
+}
