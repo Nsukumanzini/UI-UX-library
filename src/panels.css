@@ -176,8 +176,6 @@ dialog .eyebrow {
   width: 100%;
 }
 .art-card .crop {
-  aspect-ratio: 1;
-  background: #2b221a;
   overflow: hidden;
 }
 .art-card img {

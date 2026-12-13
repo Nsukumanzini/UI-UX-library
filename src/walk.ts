@@ -24,7 +24,12 @@ export function fit(index: number, slot: number, w: number, h: number) {
   if (!slot) {
     const visibleWidth = clamp(1090 * aspect, 890, 1600)
     const visibleHeight = clamp(visibleWidth / aspect, 830, Math.max(975, (visibleWidth / aspect) * 0.8))
-    return { sx: w / visibleWidth, sy: h / visibleHeight, origin: sy }
+    const scale = Math.min(
+      (w * 0.84) / m.width,
+      Math.max(w / visibleWidth, h / visibleHeight),
+      (h * 0.49) / m.height,
+    )
+    return { sx: scale, sy: scale, origin: sy }
   }
   const size = Math.min((w * 0.835) / m.width, (h * (w < 760 && aspect > 1 ? 0.43 : 0.48)) / m.height)
   return { sx: size, sy: size, origin: sy - (index === 1 ? 0.026 : 0) }

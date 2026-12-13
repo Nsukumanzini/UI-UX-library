@@ -20,3 +20,11 @@ export function surround(room: Room, slot: number) {
   const rect = (p: number): Rect => [bay / 2 - w / 2 - p, y - h / 2 - p, bay / 2 + w / 2 + p, y + h / 2 + p]
   return { canvas: rect(0), frame: rect(border) }
 }
+
+// Keep the original height, centre and moulding thickness on the feature wall.
+export function feature(room: Room) {
+  const [l, t, r, b] = room.canvas
+  const inset = Math.round((r - l - (b - t) * room.works[0].ratio) / 2)
+  const narrow = ([x, y, z, w]: Rect): Rect => [x + inset, y, z - inset, w]
+  return { canvas: narrow(room.canvas), frame: narrow(room.frame), inset }
+}

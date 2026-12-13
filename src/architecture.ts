@@ -1,6 +1,6 @@
 import { Matrix4, Vector3 } from 'three'
 import { rooms, type Room, type Rect } from './collection'
-import { X, Y, bay, entry, passage, doorHalf, lintel, distance, surround } from './plan'
+import { X, Y, bay, entry, passage, doorHalf, lintel, distance, feature, surround } from './plan'
 
 export type Mount = { corners: Vector3[]; foot: Vector3; width: number; height: number; center: Vector3 }
 type P = [number, number, number]
@@ -62,7 +62,8 @@ function build(room: Room) {
   }
   const back: Surface = (u, v, d) => [u - X, b - v, -distance + d]
   rect(back, room.bounds)
-  framed(back, room.frame, room.canvas)
+  const featureMount = feature(room)
+  framed(back, featureMount.frame, featureMount.canvas)
   function plane(a: P, b: P, c: P, d: P, mode: number) {
     const v = (p: P): V => [...p, 0, 0, mode, 1]
     quad(v(a), v(b), v(c), v(d))

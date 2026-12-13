@@ -2,6 +2,7 @@
 // Inverse perspective maps each canvas through its four measured frame corners.
 // Send one texture per room to the GPU instead of multiple filtered surface layers.
 const sharp = require('sharp')
+const { feature } = require('../src/plan.ts')
 const { rooms, works } = require('../src/collection.ts')
 const { mkdirSync } = require('node:fs')
 for (const name of ['gallery', 'mobile', 'preview', 'catalog', 'zoom', 'tones'])
@@ -12,17 +13,46 @@ const raw = (path) =>
   sharp(path).removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true })
 async function bake(room) {
   const { data: wall, info } = await raw('public/rooms/' + room.id + '.webp')
-  const [a, b, c, d] = room.canvas
+  const { canvas, inset } = feature(room)
+  const [a, b, c, d] = canvas
+  // Shift the carved rails intact and extend the adjacent wall texture.
+  const original = Buffer.from(wall)
+  const [left, top, right, bottom] = room.frame
+  const [start, end] = {
+    salon: [382, 1282],
+    marble: [448, 1224],
+    garden: [473, 1264],
+    blue: [511, 1174],
+    modern: [481, 1315],
+  }[room.id]
+  const lo = left + inset - 14,
+    hi = right - inset + 14
+  for (let y = top - 48; y < bottom + 56; y++) {
+    const blend = sample(Math.min(y - top + 48, bottom + 56 - y) / 32)
+    for (let x = start; x < end; x++) {
+      const offset =
+        x < lo + 65
+          ? -inset * Math.min(1, (x - start) / (lo - start))
+          : x > hi - 65
+            ? inset * Math.min(1, (end - x) / (end - hi))
+            : inset * ((2 * (x - lo - 65)) / (hi - lo - 130) - 1)
+      const src = x + offset,
+        ix = Math.floor(src)
+      const k = 3 * (y * info.width + x),
+        j = 3 * (y * info.width + ix)
+      for (let f = 0; f < 3; f++)
+        wall[k + f] = clamp(
+          original[k + f] * (1 - blend) +
+            blend * (original[j + f] * (1 - src + ix) + original[j + 3 + f] * (src - ix)),
+        )
+    }
+  }
   for (const [i, quad] of [[a, b, d, c, b, d], room.left, room.right].entries()) {
     const {
       data: art,
       info: { width: w, height: h },
     } = await raw('public/art/' + room.works[i].id + '.webp')
     const [l, t, bt, r, q, bq] = quad
-    // Mount the full photograph on a charcoal mat inside the fixed central frame.
-    const aspect = (r - l) / (bt - t)
-    const sx = i ? 1 : Math.min(1, w / h / aspect) * 0.965
-    const sy = i ? 1 : Math.min(1, aspect / (w / h)) * 0.965
     for (let x = Math.max(0, l); x < Math.min(r, info.width); x++) {
       const fraction = (x + 0.5 - l) / (r - l),
         top = t + (q - t) * fraction,
@@ -35,17 +65,14 @@ async function bake(room) {
         const rgb = [0, 0, 0]
         for (let j = -1; j <= 1; j++)
           for (let k = -1; k <= 1; k++) {
-            const tx = Math.round((w - 1) * sample(0.5 + (u - 0.5 + (j * 0.32) / (r - l)) / sx))
-            const ty = Math.round((h - 1) * sample(0.5 + (v - 0.5 + (k * 0.32) / height) / sy))
+            const tx = Math.round((w - 1) * sample(0.5 + (u - 0.5 + (j * 0.32) / (r - l))))
+            const ty = Math.round((h - 1) * sample(0.5 + (v - 0.5 + (k * 0.32) / height)))
             for (let f = 0; f < 3; f++) rgb[f] += art[(ty * w + tx) * 3 + f] / 9
           }
-        const border = Math.min((sx / 2 - Math.abs(u - 0.5)) * (r - l), (sy / 2 - Math.abs(v - 0.5)) * height)
         const edge = Math.min(u, 1 - u, v, 1 - v)
         const shade = (1 - 0.5 * Math.exp(-edge * 135)) * (i ? 0.79 : 1)
         for (let f = 0; f < 3; f++) {
-          const mat = border > -1.4 ? [184, 149, 96] : [34, 30, 26]
-          const val = border < 0 && !i ? mat[f] * (1.13 - 0.28 * v) : rgb[f]
-          wall[ind + f] = clamp(val * shade)
+          wall[ind + f] = clamp(rgb[f] * shade)
         }
       }
     }

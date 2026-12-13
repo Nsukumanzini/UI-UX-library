@@ -80,7 +80,7 @@ export function setupPanels(
       .map(
         (w, i) => `<article>
       <button class="art-card" data-work="${i}">
-        <div class="crop"><img loading="lazy" decoding="async" src="/catalog/${w.id}.webp" alt=""></div>
+        <div class="crop" style="aspect-ratio:${w.ratio}"><img loading="lazy" decoding="async" src="/catalog/${w.id}.webp" alt=""></div>
         <h3>${w.title}</h3>
         <span>${w.artist} · ${w.preview ? 'Preview' : w.date}</span>
       </button>${favorite(w)}</article>`,
