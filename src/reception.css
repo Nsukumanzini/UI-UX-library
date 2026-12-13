@@ -34,13 +34,13 @@
   width: 50.1%;
   transform-origin: left center;
   box-shadow:
-    inset 0 0 0 4px #302047,
-    inset 0 0 0 6px #b79ad3,
-    inset 0 0 40px #100917,
+    inset 0 0 0 4px #151515,
+    inset 0 0 0 6px #3a3a3a,
+    inset 0 0 40px #000000,
     0 0 16px #0009;
   background:
-    linear-gradient(90deg, #15101daa, transparent 50%, #15101d77),
-    repeating-linear-gradient(90deg, #271b34, #4d3169 3px, #302047 6px, #15101d 9px);
+    linear-gradient(90deg, #000000aa, transparent 50%, #00000077),
+    repeating-linear-gradient(90deg, #060606, #161616 3px, #090909 6px, #020202 9px);
 }
 #east {
   left: auto;
@@ -52,12 +52,12 @@
   content: '';
   position: absolute;
   inset: 7% 14% 33%;
-  border: 4px double #d8c1eb;
+  border: 4px double #444444;
   box-shadow:
-    0 0 0 8px #251a32,
-    0 0 0 10px #694a89,
-    inset 0 0 28px #140820;
-  background: linear-gradient(130deg, #15101d, #4d3169, #20132c);
+    0 0 0 8px #070707,
+    0 0 0 10px #292929,
+    inset 0 0 28px #000000;
+  background: linear-gradient(130deg, #040404, #1b1b1b, #030303);
 }
 .leaf:after {
   inset: 71% 14% 7%;
@@ -246,4 +246,23 @@ header .wordmark .studio-logo,
   font-family: Arial, Helvetica, sans-serif;
   letter-spacing: -0.06em;
   font-weight: 900;
+}
+
+#wall-logo {
+  position: absolute;
+  width: 190px;
+  height: auto;
+  left: 741px;
+  top: 158px;
+  filter: invert(1) drop-shadow(0 2px 2px #100910) drop-shadow(0 0 9px #ffd7ff88);
+}
+.at-desk.crossing #stage {
+  z-index: 1;
+  pointer-events: none;
+}
+.at-desk.crossing #hits {
+  visibility: hidden;
+}
+.at-desk.crossing #reception {
+  pointer-events: none;
 }

@@ -63,7 +63,8 @@ export function tour(
       mote.style.cssText = `left:${100 * Math.random()}%;top:${100 * Math.random()}%;animation-duration:${10 + Math.random() * 15}s;animation-delay:-${Math.random() * 22}s`
       dust.append(mote)
     }
-  let current = 0,
+  let arrival = 0,
+    current = 0,
     target = 0,
     progress = 0,
     intro = reduced.matches ? 0 : 1
@@ -135,7 +136,7 @@ export function tour(
     const w = stage.clientWidth,
       h = stage.clientHeight
     if (!w || !h) return
-    const { i, s, sy, pace } = position(progress, w, h, x, y, intro, zoom, reduced.matches)
+    const { i, s, sy, pace } = position(progress, w, h, x, y, intro, zoom, reduced.matches, arrival)
     const room = halls[i],
       mount = room.mounts[s]
     if (
@@ -366,6 +367,10 @@ export function tour(
   onStop(0)
   wake()
   return {
+    arrival: (remaining: number) => {
+      arrival = remaining
+      wake()
+    },
     room: (i: number) => go(i * 3, 0, true),
     visit: (work: Work) => go(works.indexOf(work), 0, true),
     move,

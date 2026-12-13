@@ -44,7 +44,7 @@ const museum = tour(changeRoom, (w) => openWork(w), stride)
 get('#previous').onclick = () => museum.move(-1)
 get('#next').onclick = () => museum.move(1)
 steps.querySelectorAll('button').forEach((btn, i) => (btn.onclick = () => museum.room(i)))
-const desk = reception(stride)
+const desk = reception(stride, museum.arrival)
 const openWork = setupViewer((w) => {
   desk.hide()
   museum.visit(w)
@@ -77,7 +77,10 @@ setupPanels(
   openWork,
   fullscreen,
   desk.enter,
-  desk.show,
+  () => {
+    museum.room(0)
+    desk.show()
+  },
 )
 get('.wordmark').onclick = (e) => {
   e.preventDefault()

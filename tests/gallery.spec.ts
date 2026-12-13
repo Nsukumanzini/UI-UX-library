@@ -274,3 +274,15 @@ test('reception opens onto the first artwork and returns through the wordmark', 
   await page.locator('header .wordmark').click()
   await expect(page.locator('#reception')).toBeVisible()
 })
+
+test('the reception arch reveals a moving gallery and clears after entry', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(page.locator('#wall-logo')).toHaveAttribute('src', '/studio/4ever-yung-logo-transparent.png')
+  await expect(page.locator('#west')).toBeHidden()
+  await page.locator('#enter-tour').click()
+  await expect(page.locator('#stage')).toHaveCSS('clip-path', /^inset/)
+  await expect(page.locator('#reception')).toBeHidden({ timeout: 7000 })
+  await expect(page.locator('#stage')).toHaveCSS('clip-path', 'none')
+  await expectStop(page, 0)
+})

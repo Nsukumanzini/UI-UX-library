@@ -46,6 +46,7 @@ export function position(
   intro: number,
   zoom: number,
   still: boolean,
+  arrival = 0,
 ) {
   const i = wrap(Math.floor(stop / 3)),
     next = wrap(i + 1),
@@ -99,6 +100,15 @@ export function position(
   const sway = stride * Math.sin(Math.PI * pace) * 4.1
   const rise = stride * Math.sin(TAU * pace) * 2.9
   const forward = (intro * 43 + zoom * 201) * (s ? 0.7 : 1)
+  // Travel from just inside the threshold to the normal first viewing position.
+  if (arrival > 0 && !still) {
+    const phase = arrival * 3 * Math.PI,
+      weight = Math.sin(arrival * Math.PI)
+    z += 840 * arrival
+    x += weight * (54 + Math.sin(phase) * 5)
+    y += weight * Math.sin(phase * 2) * 3
+    yaw -= weight * 0.048
+  }
   const sideways = sway + lookX * 19
   camera.position.set(
     x + sideways * Math.cos(yaw) - forward * Math.sin(yaw),
