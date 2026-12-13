@@ -80,7 +80,7 @@ test('catalog search, filtering, saving, reloading and visiting a work', async (
   await collection.click()
   const items = page.locator('.art-card')
   await expect(items).toHaveCount(works.length)
-  await page.locator('#search').fill('monet')
+  await page.locator('#search').fill('wildlife')
   await expect(items).toHaveCount(3)
   await page.locator('#filter').selectOption('3')
   await expect(items).toHaveCount(0)
@@ -94,7 +94,7 @@ test('catalog search, filtering, saving, reloading and visiting a work', async (
   await page.locator('#saved').click()
   await expect(items).toHaveCount(1)
   await items.first().click()
-  await expect(page.locator('#art-title')).toHaveText('The Starry Night')
+  await expect(page.locator('#art-title')).toHaveText(works[9].title)
   await page.locator('#location').click()
   await expect(page.locator('h1')).toHaveText('The Blue Salon')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -247,4 +247,17 @@ test('glass labels sit below the artwork and match the displayed work', async ({
       await page.keyboard.press('Escape')
     }
   }
+})
+
+test('group portrait has a second view and a sample price', async ({ page }) => {
+  await page.locator('nav [data-action=collection]').click()
+  await page.locator('.art-card').filter({ hasText: 'Group Portrait' }).click()
+  await expect(page.locator('.meta')).toContainText('Sample price')
+  await page.getByRole('button', { name: 'View with artist' }).click()
+  await expect(page.locator('.reproduction')).toHaveAttribute('src', '/thumbs/6186.webp')
+  await page.locator('#inspect').click()
+  await expect(page.locator('#pan img')).toHaveAttribute('src', /6186.webp$/)
+  await page.locator('.leave-zoom').click()
+  await page.locator('#switch-photo').click()
+  await expect(page.locator('.reproduction')).toHaveAttribute('src', '/thumbs/6185.webp')
 })

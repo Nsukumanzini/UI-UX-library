@@ -1,15 +1,7 @@
-madame https://upload.wikimedia.org/wikipedia/commons/a/a4/Madame_X_%28Madame_Pierre_Gautreau%29%2C_John_Singer_Sargent%2C_1884_%28unfree_frame_crop%29.jpg
-oxbow https://upload.wikimedia.org/wikipedia/commons/b/b1/Cole_Thomas_The_Oxbow_%28The_Connecticut_River_near_Northampton_1836%29.jpg
-night https://upload.wikimedia.org/wikipedia/commons/6/66/VanGogh-starry_night_ballance1.jpg
-canal https://upload.wikimedia.org/wikipedia/commons/9/90/Canaletto_-_The_Entrance_to_the_Grand_Canal%2C_Venice_-_Google_Art_Project.jpg
-ermine https://upload.wikimedia.org/wikipedia/commons/b/bf/Lady_with_an_Ermine_-_Leonardo_da_Vinci_%28adjusted_levels%29.jpg
-sunflowers https://upload.wikimedia.org/wikipedia/commons/4/46/Vincent_Willem_van_Gogh_127.jpg
-lake https://upload.wikimedia.org/wikipedia/commons/5/5f/Bierstadt_-_Among_the_Sierra_Nevada_Mountains_-_1868.jpg
-pond https://upload.wikimedia.org/wikipedia/commons/a/af/Claude_Monet_-_The_Water_Lily_Pond%2C_c._1917-19_-_Google_Art_Project.jpg
-red https://upload.wikimedia.org/wikipedia/commons/a/a4/Piet_Mondriaan%2C_1930_-_Mondrian_Composition_II_in_Red%2C_Blue%2C_and_Yellow.jpg
-sunrise https://upload.wikimedia.org/wikipedia/commons/5/59/Monet_-_Impression%2C_Sunrise.jpg
-supremus https://upload.wikimedia.org/wikipedia/commons/b/b3/Supremus_55_%28Malevich%2C_1916%29.jpg
-parasol https://upload.wikimedia.org/wikipedia/commons/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg
-irises https://upload.wikimedia.org/wikipedia/commons/3/3e/Irises-Vincent_van_Gogh.jpg
-lisa https://upload.wikimedia.org/wikipedia/commons/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg
-composition https://upload.wikimedia.org/wikipedia/commons/3/3a/Vassily_Kandinsky%2C_1913_-_Composition_6.jpg
+Percy Mathebula · 4Ever Yung
+Gallery photographs 6173–6188 and series names
+https://github.com/Nsukumanzini/4EverYung/tree/d2e85a67a55991b09d9a2776a08d688b14ead81e/public/portfolio
+https://github.com/Nsukumanzini/4EverYung/blob/d2e85a67a55991b09d9a2776a08d688b14ead81e/lib/portfolio.ts
+
+Preview titles and descriptions are editorial, years and materials are illustrative.
+Sample prices in South African rand are for display only. The artist provides individual quotes.

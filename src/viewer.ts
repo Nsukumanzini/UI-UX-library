@@ -15,7 +15,7 @@ export function setupViewer(visit: (work: Work) => void, focus: (on: boolean) =>
   dialog.innerHTML = `
     <button class="circle viewer-close" aria-label="Close artwork">${icon('close')}</button>
     <div class="detail">
-      <button id="inspect" aria-label="Zoom in on painting">
+      <button id="inspect" aria-label="Zoom in on artwork">
         <img class="reproduction" alt="">
         <span class="pill">${icon('zoom', 20)} Zoom</span>
       </button>
@@ -53,6 +53,15 @@ export function setupViewer(visit: (work: Work) => void, focus: (on: boolean) =>
     const bounds = card.getBoundingClientRect()
     card.style.setProperty('--shine', (100 * (e.clientX - bounds.left)) / bounds.width + '%')
   }
+  let photo = ''
+  function showPhoto(w: Work, id: string) {
+    photo = id
+    details.style.setProperty('--reflection', `url(/tones/${id}.webp)`)
+    reproduction.alt = id === w.id ? w.title : 'Percy Mathebula holding the group portrait'
+    reproduction.style.backgroundImage = `url(/catalog/${id}.webp)`
+    reproduction.src = '/thumbs/' + id + '.webp'
+    if (w.alternate) get('#switch-photo').textContent = id === w.id ? 'View with artist' : 'View portrait'
+  }
   function update() {
     const w = sequence[pos]
     const room = roomOf(w)
@@ -61,18 +70,20 @@ export function setupViewer(visit: (work: Work) => void, focus: (on: boolean) =>
         <button id="location">${icon('grid', 15)} ${rooms[room].name}</button>${favorite(w)}
       </div>
       <h2 id="art-title">${w.title}</h2>
-      <p class="byline">${w.artist}, ${w.date}</p></div>
+      <p class="byline">${w.artist} · ${w.date}${w.preview ? ' (sample year)' : ''}</p>
+      ${w.alternate ? '<button class="pill" id="switch-photo">View with artist</button>' : ''}</div>
       <div class="description"><p class="note">${w.note}</p>
-      <div class="meta">${w.medium}<br>${w.location}</div></div>`
+      <div class="meta">${w.medium} · ${w.series}<br>
+      <strong>${w.preview ? 'Sample price' : 'Price'} · R${w.price.toLocaleString('en-US').replaceAll(',', ' ')}</strong>
+      ${w.preview ? '<small>Preview details · Subject to artist confirmation</small>' : ''}</div></div>`
     get('#location').onclick = () => {
       dialog.close()
       get<HTMLDialogElement>('#panel').close()
       visit(w)
     }
-    details.style.setProperty('--reflection', `url(/tones/${w.id}.webp)`)
-    reproduction.alt = w.title
-    reproduction.style.backgroundImage = `url(/catalog/${w.id}.webp)`
-    reproduction.src = '/thumbs/' + w.id + '.webp'
+    showPhoto(w, w.id)
+    if (w.alternate)
+      get('#switch-photo').onclick = () => showPhoto(w, photo === w.id && w.alternate ? w.alternate : w.id)
     get('.art-navigation span').textContent = num(pos + 1) + ' / ' + num(sequence.length)
     get('.art-navigation').hidden = sequence.length === 1
     if (!reduced.matches)
@@ -116,7 +127,7 @@ export function setupViewer(visit: (work: Work) => void, focus: (on: boolean) =>
     close.hidden = state
     details.hidden = state
     if (state) {
-      image.src = (compact ? '/zoom/' : '/art/') + sequence[pos].id + '.webp'
+      image.src = (compact ? '/zoom/' : '/art/') + photo + '.webp'
       image.alt = reproduction.alt
       scale = 1
       x = y = 0

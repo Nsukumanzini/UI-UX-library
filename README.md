@@ -1,10 +1,6 @@
-# Aurelle — Private Art Gallery
+# Aurelle
 
-[Visit the live gallery](https://aurelle-gallery.nsukuog.chatgpt.site)
-
-Explore fifteen paintings across five rooms with an optional piano and ambient soundtrack. The gallery runs entirely in the browser. All images, fonts and audio are included or generated locally.
-
-[![The Grand Salon with Albert Bierstadt’s Among the Sierra Nevada, California in a gilded frame](public/gallery/salon.webp)](https://aurelle-gallery.nsukuog.chatgpt.site)
+A virtual private gallery with five rooms, fifteen stops featuring sixteen 4Ever Yung photographs, and an original generative piano and ambient score. All content is served locally. No account, API key, or backend is required.
 
 ## Explore
 
@@ -16,14 +12,7 @@ Explore fifteen paintings across five rooms with an optional piano and ambient s
 
 ## Run and build
 
-Use Node.js 22.12+ or 24 with npm. From the project directory, run
-
-```sh
-npm ci
-npm run dev
-```
-
-The default local address is http://localhost:3000.
+Use Node.js 22.12+ or 24 with npm. Run `npm ci`, then `npm run dev`. The default local address is http://localhost:3000.
 
 `npm run build` type-checks the source, tests and configuration, then creates the static website in `dist/`. Serve the contents from the root of an HTTP host. Use `npm run preview` to serve the build locally after stopping the dev server.
 
@@ -31,10 +20,12 @@ The default local address is http://localhost:3000.
 
 ## Design and sources
 
-The tour uses a Three.js perspective camera and WebGL 2. A single canvas draws the walls, ceiling, floor and raised frames. A continuous path connects all fifteen paintings. The camera turns, follows the long wall, then crosses a three-dimensional threshold with the adjoining gallery visible ahead. When sound is enabled, quiet footsteps follow the camera. Lighting changes with the view angle. The tour respects reduced motion and falls back to Canvas 2D if WebGL is unavailable or lost.
+The tour uses a Three.js perspective camera and WebGL 2. A single canvas draws the walls, ceiling, floor and raised frames. A continuous path connects all fifteen stops featuring sixteen 4Ever Yung photographs. The camera turns, follows the long wall, then crosses a three-dimensional threshold with the adjoining gallery visible ahead. When sound is enabled, quiet footsteps follow the camera. Lighting changes with the view angle. The tour respects reduced motion and falls back to Canvas 2D if WebGL is unavailable or lost.
 
 On phones the canvas is capped at 950,000 pixels. The renderer retains at most two detailed room textures and two small previews for each of the five rooms. The collection loads smaller images as needed. Zoom requests the larger reproduction only while in use, up to 1900 pixels on phones.
 
-The room textures are AI-generated interiors. In-room reproductions are fitted and lit to match their frames. The viewer shows each full work without the room lighting. Source URLs are in `public/sources.txt`, with titles, artists and wall labels in `src/collection.ts`. The paintings are WebP reproductions, up to 3000 pixels on the long side. Cormorant Garamond and Manrope are bundled through Fontsource. The soundtrack is synthesized in the browser via Web Audio.
+The room textures are AI-generated interiors. In-room reproductions are fitted and lit to match their frames. The viewer shows each full work without the room lighting. Source URLs are in `public/sources.txt`, with titles, artists and wall labels in `src/collection.ts`. The 16 original WebP images are from Percy Mathebula’s 4Ever Yung gallery. The Group Portrait viewer includes a second view with the artist.
+
+Edit each record in `src/collection.ts` to update its title, date, medium, note and numeric rand price. Set `preview` to `false` only after confirming all details for that record. The series names are from the portfolio. Prices, dates and specific materials are illustrative. Multiple views of the same work share a sample price. Cormorant Garamond and Manrope are bundled through Fontsource. The soundtrack is synthesized in the browser via Web Audio.
 
 The optimized images are included in the source. To regenerate them after changing the room or art files, use Node 24, install Sharp with `npm install --no-save sharp`, then run `node scripts/textures.cjs` and `node scripts/walls.cjs` before building.

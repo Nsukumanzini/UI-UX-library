@@ -69,7 +69,9 @@ export function setupPanels(
       (w) =>
         (room === -1 || roomOf(w) === room) &&
         (!savedOnly || saved.has(w.id)) &&
-        (w.title + ' ' + w.artist + ' ' + w.date).toLowerCase().includes(query),
+        (w.title + ' ' + w.artist + ' ' + w.series + ' ' + w.medium + ' ' + w.date)
+          .toLowerCase()
+          .includes(query),
     )
     get('#saved').setAttribute('aria-pressed', String(savedOnly))
     get('#saved span').textContent = 'Saved (' + saved.size + ')'
@@ -80,7 +82,7 @@ export function setupPanels(
       <button class="art-card" data-work="${i}">
         <div class="crop"><img loading="lazy" decoding="async" src="/catalog/${w.id}.webp" alt=""></div>
         <h3>${w.title}</h3>
-        <span>${w.artist} · ${w.date}</span>
+        <span>${w.artist} · ${w.preview ? 'Preview' : w.date}</span>
       </button>${favorite(w)}</article>`,
       )
       .join('')
@@ -90,7 +92,7 @@ export function setupPanels(
     if (!matches.length) {
       const none = savedOnly && !saved.size
       grid.innerHTML = `<div class="empty"><h3>${none ? 'No saved artworks yet' : 'No works found'}</h3>
-        <p>${none ? 'Select the heart on a painting to save it here on this device.' : 'Try another title, artist or room.'}</p>
+        <p>${none ? 'Select the heart on an artwork to save it here on this device.' : 'Try another title, artist or room.'}</p>
         <button class="pill">Show all works</button></div>`
       get('.empty button').onclick = collection
     }
@@ -127,10 +129,10 @@ export function setupPanels(
       'about',
       `<div class="about-image"></div>
       <section>${label('About the gallery')}
-      <p>Aurelle is an imaginary private house with five rooms and fifteen paintings. Each room brings together a different way of looking, from the distant light in Bierstadt’s mountains to the blocks of color in Mondrian’s studio.</p>
-      <p>Scroll, swipe or use the arrow keys to visit each painting. After the third work in each room, the tour leads you through a doorway into the next one. Select a painting to read its story, zoom in or save it to your collection on this device.</p>
+      <p>Percy Mathebula brings his 4Ever Yung collection to Aurelle. Across five rooms, follow his use of colour from botanical portraits and wildlife studies to a neighbourhood mural and hand-painted shoes.</p>
+      <p>Scroll, swipe or use the arrow keys to visit each work. After the third work in each room, the tour leads you through a doorway into the next one. Select an artwork to read its story, zoom in or save it to your collection on this device.</p>
       <button class="pill" data-action="rooms">Explore rooms ${icon('arrow', 19)}</button>
-      <p class="credit">The interiors are AI-generated. The featured paintings are digital reproductions sourced from <a href="/sources.txt" target="_blank" rel="noopener">Wikimedia Commons</a>. Open a work to see its full composition.</p></section>`,
+      <p class="credit">Photography from the <a href="/sources.txt" target="_blank" rel="noopener">4Ever Yung gallery</a>. The interiors are AI-generated. Preview labels use working titles, descriptions, dates, media and sample prices in South African rand. Contact the artist for a quote.</p></section>`,
     )
   }
   const actions: Record<string, () => void> = {
