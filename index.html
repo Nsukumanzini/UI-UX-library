@@ -11,6 +11,7 @@
     <meta name="theme-color" content="#15101d" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link rel="preload" href="/reception.webp" as="image" fetchpriority="high" />
+    <link rel="preload" href="/studio/percy-editorial.jpg" as="image" />
     <link rel="preload" href="/preview/salon.webp" as="image" />
   </head>
   <body>
@@ -23,12 +24,18 @@
       <div id="shade"></div>
       <section id="reception" aria-label="Reception">
         <div id="lobby-view">
-          <div class="founder-photo">
-            <img
-              src="/studio/percy-editorial.jpg"
-              alt="Percy Mathebula in his red varsity jacket"
-              draggable="false"
-            />
+          <div class="founder-photo" role="img" aria-label="Percy Mathebula welcoming visitors at reception">
+            <div class="host-pose" aria-hidden="true">
+              <div class="host-torso"></div>
+              <div class="host-neck">
+                <div class="host-greeting">
+                  <div class="host-head">
+                    <i class="host-lid near-eye"></i>
+                    <i class="host-lid far-eye"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
           <button
             id="desk-book"

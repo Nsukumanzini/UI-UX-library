@@ -1,0 +1,169 @@
+/* Use the portrait's native coordinates so the jaw pivots above the collar.
+   The tall lower edge stays behind the marble counter throughout the breath. */
+.founder-photo {
+  position: absolute;
+  left: 448px;
+  top: 225px;
+  width: 620px;
+  height: 305px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.host-pose {
+  width: 720px;
+  height: 380px;
+  transform-origin: 0 0;
+  transform: scale(0.85);
+}
+.host-torso,
+.host-head {
+  position: absolute;
+  inset: 0;
+  background: url('/studio/percy-editorial.jpg') no-repeat;
+  background-size: 720px 960px;
+}
+.host-torso {
+  clip-path: path(
+    'M 191 380 L193 358 Q 201 336 219 333 L 244 308 258 284 268 256 266 248 Q 272 239 343 230 L 362 211 384 200 387 181 422 181 457 216 478 219 Q 520 214 557 228 L 581 301 603 314 613 324 622 358 L624 380 Z'
+  );
+}
+.host-neck,
+.host-greeting,
+.host-head {
+  position: absolute;
+  inset: 0;
+  transform-origin: 414px 201px;
+}
+.host-head {
+  clip-path: path(
+    'M 386 204 L 386 194 377 170 Q 360 149 370 120 Q 383 86 432 90 Q 463 90 471 117 L 477 131 482 144 481 152 478 156 487 175 485 180 479 182 485 191 482 199 480 203 480 216 478 219 Q 457 223 440 217 L416 222 Z'
+  );
+}
+.host-lid {
+  position: absolute;
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+  border-bottom: 1px solid #301512;
+  background: linear-gradient(#6d4037, #9d6052 70%, #62342b);
+  border-radius: 60% 35% 35% 60%;
+}
+.near-eye {
+  left: 448px;
+  top: 153px;
+  width: 16px;
+  height: 7.5px;
+  rotate: -6deg;
+}
+.far-eye {
+  left: 475px;
+  top: 153px;
+  width: 6px;
+  height: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .host-pose {
+    animation: host-breath 9.7s ease-in-out infinite;
+  }
+  .host-greeting {
+    animation: host-nod 1.22s 1.08s ease-in-out both;
+  }
+  .host-head {
+    animation: host-settle 13.4s 2.4s ease-in-out infinite;
+  }
+  .host-lid {
+    animation: host-blink 16s linear infinite;
+  }
+  .host-neck {
+    transition: transform 0.48s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  #lobby-view:has(#desk-book:is(:hover, :focus-visible)) .host-neck {
+    transform: rotate(6deg);
+  }
+  .crossing .host-neck {
+    transform: rotate(-2deg);
+  }
+  body:has(dialog[open]) .founder-photo * {
+    animation-play-state: paused;
+  }
+}
+@keyframes host-breath {
+  0%,
+  100% {
+    transform: scale(0.85);
+  }
+  19% {
+    transform: translate(1px, -3.1px) scale(0.854, 0.859);
+  }
+  45% {
+    transform: translate(2px, -0.3px) scale(0.85);
+  }
+  68% {
+    transform: translate(-2px, -2.5px) scale(0.853, 0.857);
+  }
+  94% {
+    transform: translate(-1px, 0) scale(0.85);
+  }
+}
+@keyframes host-nod {
+  0% {
+    transform: rotate(-2deg);
+  }
+  36% {
+    transform: translate(1px, 2px) rotate(6deg);
+  }
+  77% {
+    transform: rotate(-1.2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes host-settle {
+  0%,
+  100% {
+    transform: none;
+  }
+  16%,
+  21% {
+    transform: translateX(1px) rotate(-1.8deg);
+  }
+  32%,
+  39% {
+    transform: rotate(0.6deg);
+  }
+  51%,
+  55% {
+    transform: translate(2px, 1px) rotate(3.4deg);
+  }
+  62%,
+  76% {
+    transform: rotate(-0.8deg);
+  }
+  88% {
+    transform: rotate(1deg);
+  }
+}
+/* Quick closure, slower release. Blink intervals are independent of breathing. */
+@keyframes host-blink {
+  0%,
+  8.6%,
+  10%,
+  29%,
+  30.4%,
+  57%,
+  58.4%,
+  60%,
+  61.3%,
+  85%,
+  86.4%,
+  100% {
+    transform: scaleY(0);
+  }
+  9.1%,
+  29.5%,
+  57.5%,
+  60.5%,
+  85.5% {
+    transform: scaleY(1);
+  }
+}

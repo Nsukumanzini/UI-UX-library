@@ -1,24 +1,3 @@
-/* The original 720 × 960 portrait remains intact. The edge follows the
-   shoulders, hair and jacket and the counter masks the seated pose. */
-.founder-photo {
-  position: absolute;
-  left: 448px;
-  top: 225px;
-  width: 620px;
-  height: 305px;
-  overflow: hidden;
-  pointer-events: none;
-}
-.founder-photo img {
-  display: block;
-  width: 720px;
-  max-width: none;
-  transform-origin: 0 0;
-  transform: scale(0.85);
-  clip-path: path(
-    'M 193 358 Q 201 336 219 333 L 244 308 258 284 268 256 266 248 Q 272 239 343 230 L 362 211 384 200 386 194 377 170 Q 360 149 370 120 Q 383 86 432 90 Q 463 90 471 117 L 477 131 482 144 481 152 478 156 487 175 485 180 479 182 485 191 482 199 480 203 480 216 478 219 Q 520 214 557 228 L 581 301 603 314 613 324 622 358 Z'
-  );
-}
 #desk-book {
   position: absolute;
   left: 889px;
