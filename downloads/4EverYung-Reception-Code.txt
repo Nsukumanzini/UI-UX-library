@@ -1,0 +1,2226 @@
+
+===== index.html =====
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Percy Mathebula at Aurelle | 4Ever Yung</title>
+    <meta
+      name="description"
+      content="Walk through five rooms of paintings, murals and hand-painted footwear by Percy Mathebula of 4Ever Yung."
+    />
+    <meta name="theme-color" content="#15101d" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/reception.webp" as="image" fetchpriority="high" />
+    <link rel="preload" href="/studio/percy-editorial.jpg" as="image" />
+    <link rel="preload" href="/preview/salon.webp" as="image" />
+  </head>
+  <body>
+    <main id="gallery" aria-label="Gallery tour">
+      <div id="stage">
+        <div id="world" aria-hidden="true"></div>
+        <div id="motes" aria-hidden="true"></div>
+        <div id="hits"></div>
+      </div>
+      <div id="shade"></div>
+      <section id="reception" aria-label="Reception">
+        <div id="lobby-view">
+          <div class="founder-photo" role="img" aria-label="Percy Mathebula welcoming visitors at reception">
+            <div class="host-pose" aria-hidden="true">
+              <div class="host-torso"></div>
+              <div class="host-neck">
+                <div class="host-greeting">
+                  <div class="host-head">
+                    <i class="host-lid near-eye"></i>
+                    <i class="host-lid far-eye"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button
+            id="desk-book"
+            data-action="about"
+            aria-haspopup="dialog"
+            aria-label="Open the About book for 4Ever Yung and Percy Mathebula"
+          >
+            <span><img src="/studio/4ever-yung-logo-transparent.png" alt="" />About</span>
+          </button>
+          <img
+            id="wall-logo"
+            src="/studio/4ever-yung-logo-transparent.png"
+            alt="4Ever Yung Graphics &amp; Art"
+          />
+        </div>
+        <div id="lobby-floor"></div>
+        <div id="west" class="leaf"><i></i></div>
+        <div id="east" class="leaf"><i></i></div>
+        <div id="welcome">
+          <p>An exhibition by Percy Mathebula</p>
+          <h2>Art beyond the frame<span>.</span></h2>
+          <div>
+            <button id="enter-tour">Enter the gallery</button
+            ><button class="glass" id="browse" data-action="collection">Collection</button>
+          </div>
+        </div>
+      </section>
+      <header>
+        <a href="/" class="wordmark" aria-label="Aurelle home"
+          ><img
+            class="studio-logo"
+            src="/studio/4ever-yung-logo-transparent.png"
+            alt="4Ever Yung Graphics &amp; Art"
+          /><span class="house"><img src="/mark.svg" alt="" />Aurelle</span></a
+        >
+        <nav>
+          <button data-action="gallery" aria-current="page">Gallery</button>
+          <button data-action="collection">Collection</button>
+          <button data-action="about">About</button>
+        </nav>
+        <div class="tools">
+          <button id="sound" aria-pressed="false" aria-label="Ambient sound">
+            <span class="equalizer"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span
+            ><span>Sound off</span>
+          </button>
+          <button id="expand" aria-label="Enter fullscreen"></button>
+          <button id="menu" aria-label="Open menu"></button>
+        </div>
+      </header>
+      <button hidden class="plaque glass" aria-haspopup="dialog"></button>
+      <footer>
+        <div class="room-info" aria-live="polite" aria-atomic="true"></div>
+        <div class="navigation">
+          <button class="circle" id="previous" aria-label="Previous artwork"></button>
+          <div id="steps" aria-label="Jump to room" role="group"></div>
+          <button class="circle" id="next" aria-label="Next artwork"></button>
+        </div>
+        <button class="pill" id="index" data-action="rooms">Room index</button>
+      </footer>
+    </main>
+    <dialog id="panel" aria-labelledby="panel-title"></dialog>
+    <dialog id="viewer" aria-labelledby="art-title"></dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+
+===== src/reception.ts =====
+
+import './host.css'
+import { Matrix4 } from 'three'
+import { get, icon, reduced, clamp } from './ui'
+import './reception.css'
+
+const ease = (x: number) => {
+  const t = clamp(x, 0, 1)
+  return t * t * (3 - 2 * t)
+}
+
+export function reception(step: (power: number) => void, arrival: (remaining: number) => void) {
+  const hall = get('#reception'),
+    gallery = get('#gallery'),
+    entry = get('#enter-tour')
+  const view = get('#lobby-view'),
+    floor = get('#lobby-floor'),
+    greeting = get('#welcome')
+  const doors = [get('#west'), get('#east')]
+  entry.insertAdjacentHTML('beforeend', icon('arrow', 22))
+  get('#browse').insertAdjacentHTML('afterbegin', icon('grid', 17))
+  let active = false,
+    leaving = false,
+    start = 0,
+    frame = 0,
+    last = 0,
+    foot = 0
+  let x = 0,
+    y = 0,
+    tx = 0,
+    ty = 0,
+    swipe = 0
+  const stage = get('#stage')
+  const project = new Matrix4()
+  // The floor meets the desk at y=826. Its inverse depth increases toward
+  // the camera. Both planes share the same projection along that seam.
+  function draw(now: number) {
+    frame = 0
+    if (!active) return
+    const still = reduced.matches
+    const dt = Math.min(80, now - last)
+    last = now
+    const elapsed = Math.max(0, now - start)
+    const p = still ? 1 : ease(elapsed / (leaving ? 3820 : 2350))
+    const open = leaving || still ? 1 : ease((elapsed - 75) / 1650)
+    const motion = Math.sin(Math.PI * p)
+    const pace = p * (leaving ? 8 : 4)
+    if (Math.floor(pace) > foot && !still) {
+      step(0.78)
+      foot = Math.floor(pace)
+    }
+    const smooth = 1 - Math.exp(-dt / 155)
+    x += (tx - x) * smooth
+    y += (ty - y) * smooth
+    const w = hall.clientWidth,
+      h = hall.clientHeight
+    const scale = Math.max(w / 1672, h / 941) * 1.028
+    const approach = leaving ? 0.084 + 0.784 * ease(p / 0.79) : 0.084 * p
+    const look = leaving ? 476 * ease(p / 0.68) : 0
+    const dx = look + x * 10 + motion * Math.sin(pace * Math.PI) * 3
+    const dy = y * 6 + motion * Math.sin(pace * Math.PI * 2) * 2 - (leaving ? 65 * ease(p / 0.7) : 0)
+    // The right arch is a window onto the running gallery. Project its
+    // inner edge with the same camera as the desk and move past the jambs.
+    if (leaving && !still) {
+      const k = scale / (1 - approach)
+      const cx = w / 2 + (476 - dx) * k,
+        cy = h / 2 + (-65 - dy) * k
+      const left = cx - 130 * k,
+        right = w - cx - 130 * k
+      const top = cy - 302 * k,
+        bottom = h - cy - 252 * k
+      const radius = 130 * k
+      stage.style.clipPath =
+        'inset(' +
+        [top, right, bottom, left].map((v) => v + 'px').join(' ') +
+        ' round ' +
+        radius +
+        'px ' +
+        radius +
+        'px 0 0)'
+      stage.style.opacity = String(ease((p - 0.08) / 0.23))
+      arrival(1 - ease((p - 0.34) / 0.66))
+    }
+    floor.hidden = approach > 0.32
+    // Project two textured surfaces with one camera, including lateral head movement.
+    for (const [plane, slope] of [
+      [view, 0],
+      [floor, 1 / 550],
+    ] as const) {
+      if (plane.hidden) continue
+      const q = 1 - 826 * slope
+      const f = scale
+      const z = 1 - approach * q
+      project.set(
+        f,
+        -f * dx * slope - w * 0.5 * approach * slope,
+        0,
+        w * 0.5 * z - f * (836 + dx * q),
+        0,
+        f * (1 - dy * slope) - h * 0.5 * approach * slope,
+        0,
+        h * 0.5 * z - f * (470.5 + dy * q),
+        0,
+        0,
+        1,
+        0,
+        0,
+        -approach * slope,
+        0,
+        z,
+      )
+      plane.style.transform = 'matrix3d(' + project.elements.join(',') + ')'
+    }
+    doors.forEach((door, i) => {
+      door.hidden = open >= 1
+      if (open < 1)
+        door.style.transform = 'translateZ(' + p * 190 + 'px) rotateY(' + (i ? -1 : 1) * open * 106 + 'deg)'
+    })
+    greeting.style.opacity = String(leaving ? 1 - ease(p * 4) : ease((p - 0.53) / 0.41))
+    greeting.style.transform = 'translateY(' + (leaving ? 0 : (1 - p) * 28) + 'px)'
+    hall.style.opacity = leaving && p > 0.8 ? '0' : '1'
+    if (leaving && p === 1) {
+      hide()
+      return
+    }
+    if (p < 1 || Math.abs(tx - x) + Math.abs(ty - y) > 0.003) wake()
+  }
+  function wake() {
+    if (!frame && active) frame = requestAnimationFrame(draw)
+  }
+  function mode(home: boolean) {
+    if (leaving) {
+      gallery.classList.remove('crossing')
+      stage.style.clipPath = ''
+      stage.style.opacity = ''
+      arrival(0)
+    }
+    active = home
+    hall.hidden = !home
+    gallery.classList.toggle('at-desk', home)
+    get('#stage').inert = home
+    get('header .wordmark').setAttribute('aria-label', home ? '4Ever Yung home' : 'Aurelle home')
+    const nav = get('nav [data-action=gallery]')
+    if (home) nav.removeAttribute('aria-current')
+    else nav.setAttribute('aria-current', 'page')
+  }
+  function hide() {
+    mode(false)
+    leaving = false
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+  }
+  function show() {
+    mode(true)
+    leaving = false
+    x = y = tx = ty = foot = 0
+    start = last = performance.now()
+    wake()
+  }
+  function enter() {
+    if (!active || leaving) return
+    leaving = true
+    stage.style.opacity = '0'
+    gallery.classList.add('crossing')
+    foot = tx = ty = 0
+    start = last = performance.now()
+    wake()
+  }
+  // Adapt the MuseumStage pointer tilt and gesture thresholds to a walk forward.
+  hall.onpointermove = (e) => {
+    if (e.pointerType !== 'mouse' || reduced.matches || leaving) return
+    const b = hall.getBoundingClientRect()
+    tx = ((e.clientX - b.left) / b.width) * 2 - 1
+    ty = ((e.clientY - b.top) / b.height) * 2 - 1
+    wake()
+  }
+  hall.onpointerleave = () => {
+    tx = ty = 0
+    wake()
+  }
+  hall.onpointerdown = (e) => {
+    swipe = e.clientY
+  }
+  hall.onpointerup = (e) => {
+    if (swipe - e.clientY > 28) enter()
+  }
+  hall.onwheel = (e) => {
+    if (e.deltaY > 6 && !e.ctrlKey) enter()
+  }
+  window.addEventListener('resize', wake)
+  reduced.addEventListener?.('change', wake)
+  entry.onclick = enter
+  show()
+  if (location.hash === '#gallery') hide()
+  return { show, hide, enter, active: () => active }
+}
+
+===== src/reception.css =====
+
+#reception {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #15101d;
+  touch-action: none;
+  perspective: 1050px;
+}
+#lobby-view,
+#lobby-floor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1672px;
+  height: 941px;
+  transform-origin: 0 0;
+  background: url('/reception.webp') center / 100% 100%;
+}
+#lobby-floor {
+  clip-path: inset(826px 0 0);
+}
+#reception::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#100818e0, transparent 23%, transparent 51%, #15101d8c 70%, #100819cc 100%),
+    radial-gradient(ellipse, transparent 44%, #150c244d);
+  pointer-events: none;
+}
+.leaf {
+  position: absolute;
+  inset: -2% auto -2% 0;
+  width: 50.1%;
+  transform-origin: left center;
+  box-shadow:
+    inset 0 0 0 4px #151515,
+    inset 0 0 0 6px #3a3a3a,
+    inset 0 0 40px #000000,
+    0 0 16px #0009;
+  background:
+    linear-gradient(90deg, #000000aa, transparent 50%, #00000077),
+    repeating-linear-gradient(90deg, #060606, #161616 3px, #090909 6px, #020202 9px);
+}
+#east {
+  left: auto;
+  right: 0;
+  transform-origin: right center;
+}
+.leaf:before,
+.leaf:after {
+  content: '';
+  position: absolute;
+  inset: 7% 14% 33%;
+  border: 4px double #444444;
+  box-shadow:
+    0 0 0 8px #070707,
+    0 0 0 10px #292929,
+    inset 0 0 28px #000000;
+  background: linear-gradient(130deg, #040404, #1b1b1b, #030303);
+}
+.leaf:after {
+  inset: 71% 14% 7%;
+}
+.leaf i {
+  position: absolute;
+  top: 44%;
+  right: 5%;
+  height: 20%;
+  width: clamp(7px, 1.2vw, 19px);
+  border-radius: 20px;
+  background: linear-gradient(90deg, #483d58, #dbd0ea, #ffffff, #9a8ba7, #392b40);
+  box-shadow: 2px 5px 10px #000;
+}
+#east i {
+  right: auto;
+  left: 5%;
+}
+#welcome {
+  position: absolute;
+  z-index: 1;
+  bottom: clamp(32px, 8vh, 112px);
+  left: 0;
+  width: 100%;
+  text-align: center;
+  text-shadow: 0 2px 18px #15101d;
+  opacity: 0;
+}
+#welcome p {
+  font:
+    700 clamp(10px, 0.87vw, 14px)/1.4 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: 0.14em;
+  color: #dbfa32;
+  text-transform: uppercase;
+}
+#welcome h2 {
+  font:
+    950 clamp(40px, min(6.8vw, 9vh), 112px)/0.98 Arial,
+    Helvetica,
+    sans-serif;
+  letter-spacing: -0.077em;
+  margin: 10px 0 clamp(18px, 3vh, 40px);
+}
+#welcome div {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+}
+#welcome button {
+  font-size: 14px;
+  font-weight: 800;
+  padding: 0 26px;
+  height: 52px;
+  border-radius: 50px;
+}
+#enter-tour {
+  background: #dbfa32;
+  color: #15101d;
+}
+#browse:hover {
+  background-color: #4d3169;
+}
+.at-desk footer,
+.at-desk .plaque,
+.at-desk #shade {
+  display: none;
+}
+.at-desk header {
+  z-index: 2;
+}
+@media (max-width: 600px) {
+  #welcome {
+    bottom: max(9vh, env(safe-area-inset-bottom));
+  }
+  #welcome h2 {
+    font-size: 9.2vw;
+    margin: 13px 0 24px;
+  }
+  #welcome button {
+    font-size: clamp(11px, 3.2vw, 13px);
+    padding: 0 clamp(8px, 3.4vw, 17px);
+    height: 48px;
+    gap: 8px;
+  }
+  #welcome div {
+    gap: 9px;
+  }
+}
+@media (max-height: 520px) {
+  #welcome {
+    bottom: 5vh;
+  }
+  #welcome h2 {
+    font-size: 9vh;
+    margin: 4px 0 10px;
+  }
+  #welcome button {
+    height: 38px;
+  }
+  #welcome p {
+    display: none;
+  }
+}
+
+header .wordmark .house {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+header .wordmark .studio-logo,
+.at-desk header .wordmark .house {
+  display: none;
+}
+.at-desk header .wordmark .studio-logo {
+  display: block;
+  width: clamp(92px, 9vw, 132px);
+  height: auto;
+  filter: invert(1) drop-shadow(0 2px 7px #15101d90);
+  margin: 0;
+}
+.at-desk {
+  --gold: #dbfa32;
+  color: #faf5ff;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.at-desk header {
+  top: max(env(safe-area-inset-top), clamp(10px, 2vh, 30px));
+  text-shadow: 0 1px 8px #15101d;
+}
+.at-desk nav {
+  border: 1px solid #f1dcff43;
+  border-radius: 60px;
+  background: #15101dba;
+  padding: 1px 26px;
+  gap: 28px;
+}
+.at-desk nav button {
+  font-weight: 700;
+  color: #faf5ff;
+}
+.at-desk nav button:hover,
+.at-desk #sound:hover,
+.at-desk #menu:hover,
+.at-desk #expand:hover,
+#welcome h2 span {
+  color: #dbfa32;
+}
+.at-desk :focus-visible {
+  outline: 3px solid #dbfa32;
+}
+#browse {
+  background-color: #302047bf;
+  border-color: #f1dcff66;
+}
+#enter-tour:hover {
+  background: #edff88;
+}
+#welcome button {
+  transition:
+    transform 0.22s,
+    background-color 0.22s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #welcome button:hover {
+    transform: translateY(-3px);
+  }
+}
+@media (max-height: 520px) {
+  .at-desk header .wordmark .studio-logo {
+    width: 78px;
+  }
+}
+@media (max-width: 420px) {
+  #welcome p {
+    letter-spacing: 0.08em;
+  }
+}
+.at-desk ~ #panel.menu {
+  background: radial-gradient(ellipse at 80% 0, #4d3169, transparent 55%), #15101d;
+  color: #faf5ff;
+  --gold: #dbfa32;
+}
+.at-desk ~ #panel.menu .menu-links button {
+  font-family: Arial, Helvetica, sans-serif;
+  letter-spacing: -0.06em;
+  font-weight: 900;
+}
+
+#wall-logo {
+  position: absolute;
+  width: 190px;
+  height: auto;
+  left: 741px;
+  top: 158px;
+  filter: invert(1) drop-shadow(0 2px 2px #100910) drop-shadow(0 0 9px #ffd7ff88);
+}
+.at-desk.crossing #stage {
+  z-index: 1;
+  pointer-events: none;
+}
+.at-desk.crossing #hits {
+  visibility: hidden;
+}
+.at-desk.crossing #reception {
+  pointer-events: none;
+}
+
+===== src/host.css =====
+
+/* Use the portrait's native coordinates so the jaw pivots above the collar.
+   The tall lower edge stays behind the marble counter throughout the breath. */
+.founder-photo {
+  position: absolute;
+  left: 448px;
+  top: 225px;
+  width: 620px;
+  height: 305px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.host-pose {
+  width: 720px;
+  height: 380px;
+  transform-origin: 0 0;
+  transform: scale(0.85);
+}
+.host-torso,
+.host-head {
+  position: absolute;
+  inset: 0;
+  background: url('/studio/percy-editorial.jpg') no-repeat;
+  background-size: 720px 960px;
+}
+.host-torso {
+  clip-path: path(
+    'M 191 380 L193 358 Q 201 336 219 333 L 244 308 258 284 268 256 266 248 Q 272 239 343 230 L 362 211 384 200 387 181 422 181 457 216 478 219 Q 520 214 557 228 L 581 301 603 314 613 324 622 358 L624 380 Z'
+  );
+}
+.host-neck,
+.host-greeting,
+.host-head {
+  position: absolute;
+  inset: 0;
+  transform-origin: 414px 201px;
+}
+.host-head {
+  clip-path: path(
+    'M 386 204 L 386 194 377 170 Q 360 149 370 120 Q 383 86 432 90 Q 463 90 471 117 L 477 131 482 144 481 152 478 156 487 175 485 180 479 182 485 191 482 199 480 203 480 216 478 219 Q 457 223 440 217 L416 222 Z'
+  );
+}
+.host-lid {
+  position: absolute;
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+  border-bottom: 1px solid #301512;
+  background: linear-gradient(#6d4037, #9d6052 70%, #62342b);
+  border-radius: 60% 35% 35% 60%;
+}
+.near-eye {
+  left: 448px;
+  top: 153px;
+  width: 16px;
+  height: 7.5px;
+  rotate: -6deg;
+}
+.far-eye {
+  left: 475px;
+  top: 153px;
+  width: 6px;
+  height: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .host-pose {
+    animation: host-breath 9.7s ease-in-out infinite;
+  }
+  .host-greeting {
+    animation: host-nod 1.22s 1.08s ease-in-out both;
+  }
+  .host-head {
+    animation: host-settle 13.4s 2.4s ease-in-out infinite;
+  }
+  .host-lid {
+    animation: host-blink 16s linear infinite;
+  }
+  .host-neck {
+    transition: transform 0.48s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  #lobby-view:has(#desk-book:is(:hover, :focus-visible)) .host-neck {
+    transform: rotate(6deg);
+  }
+  .crossing .host-neck {
+    transform: rotate(-2deg);
+  }
+  body:has(dialog[open]) .founder-photo * {
+    animation-play-state: paused;
+  }
+}
+@keyframes host-breath {
+  0%,
+  100% {
+    transform: scale(0.85);
+  }
+  19% {
+    transform: translate(1px, -3.1px) scale(0.854, 0.859);
+  }
+  45% {
+    transform: translate(2px, -0.3px) scale(0.85);
+  }
+  68% {
+    transform: translate(-2px, -2.5px) scale(0.853, 0.857);
+  }
+  94% {
+    transform: translate(-1px, 0) scale(0.85);
+  }
+}
+@keyframes host-nod {
+  0% {
+    transform: rotate(-2deg);
+  }
+  36% {
+    transform: translate(1px, 2px) rotate(6deg);
+  }
+  77% {
+    transform: rotate(-1.2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes host-settle {
+  0%,
+  100% {
+    transform: none;
+  }
+  16%,
+  21% {
+    transform: translateX(1px) rotate(-1.8deg);
+  }
+  32%,
+  39% {
+    transform: rotate(0.6deg);
+  }
+  51%,
+  55% {
+    transform: translate(2px, 1px) rotate(3.4deg);
+  }
+  62%,
+  76% {
+    transform: rotate(-0.8deg);
+  }
+  88% {
+    transform: rotate(1deg);
+  }
+}
+/* Quick closure, slower release. Blink intervals are independent of breathing. */
+@keyframes host-blink {
+  0%,
+  8.6%,
+  10%,
+  29%,
+  30.4%,
+  57%,
+  58.4%,
+  60%,
+  61.3%,
+  85%,
+  86.4%,
+  100% {
+    transform: scaleY(0);
+  }
+  9.1%,
+  29.5%,
+  57.5%,
+  60.5%,
+  85.5% {
+    transform: scaleY(1);
+  }
+}
+
+===== src/book.ts =====
+
+import { get, icon, previous, reduced } from './ui'
+import './book.css'
+
+// Studio biography and photographs from 4Ever Yung’s About page.
+const chapters = [
+  {
+    label: 'The studio',
+    title: '4Ever Yung',
+    subtitle: 'Graphics & Art',
+    image: '/art/6175.webp',
+    alt: 'Four of Percy’s botanical portraits side by side',
+    copy: [
+      'A family photograph becomes a painted portrait. A pair of shoes becomes a canvas. At 4Ever Yung Graphics & Art, Percy Mathebula paints for the people who will live with his work.',
+      'His studio takes commissions for portraits on canvas, paper or wood, wildlife paintings, hand-painted clothing and shoes, and murals made for a particular space.',
+    ],
+  },
+  {
+    label: 'The founder',
+    title: 'Percy Mathebula',
+    subtitle: 'From the Vaal to Bushbuckridge',
+    image: '/studio/percy-editorial.jpg',
+    alt: 'Percy seated on outdoor benches in his red varsity jacket',
+    copy: [
+      'Percy Mathebula, also known as Percy Thebu Mapercent, is a visual artist, photographer and video creator. He founded 4Ever Yung Graphics & Art.',
+      'Born in the Vaal in Gauteng, Percy grew up in Bushbuckridge, Mpumalanga. He remembers his father making things and his mother baking. Both encouraged him to find his own ways to create.',
+    ],
+  },
+  {
+    label: 'The artist statement',
+    title: 'The Art of Survival',
+    subtitle: 'Grief, memory and connection',
+    image: '/studio/percy-portrait.jpg',
+    alt: 'Studio portrait of Percy wearing a blue cap',
+    copy: [
+      'After his mother died in 2012, Percy turned to art. In his artist statement, he describes how making images helped him express feelings he struggled to put into words and gave him a sense of purpose.',
+      'His paintings draw on personal experience to explore African history, its struggles and triumphs, and the wisdom passed between generations. He invites viewers to look for what connects them across different backgrounds.',
+    ],
+  },
+  {
+    label: 'Commissions',
+    title: 'An idea of your own',
+    subtitle: 'Working with Percy',
+    image: '/art/6181.webp',
+    alt: 'Hand-painted sneakers by Percy Mathebula',
+    copy: [
+      'A commission starts with a conversation. Bring a reference photograph, a colour you love or an idea for a wall. For a portrait, think about the surface and size. For a mural, include a photo and the dimensions of the space.',
+      'Delivery is available across South Africa. Percy confirms the price, timing and delivery arrangements with you directly.',
+    ],
+  },
+]
+export function book(panel: HTMLDialogElement, show: (kind: string, content: string) => void) {
+  let page = 0
+  show(
+    'story',
+    `<div class="volume">
+ <div class="spread" aria-live="polite"></div>
+ <div class="binding">
+ <button class="circle" id="back-page" aria-label="Previous chapter">${previous()}</button>
+ <span></span>
+ <button class="circle" id="forward-page" aria-label="Next chapter">${icon('arrow')}</button>
+ </div></div>`,
+  )
+  const spread = get('.spread', panel),
+    back = get<HTMLButtonElement>('#back-page'),
+    next = get<HTMLButtonElement>('#forward-page')
+  const count = get('.binding span')
+  function read(n: number) {
+    if (n < 0 || n >= chapters.length) return
+    const direction = n - page
+    page = n
+    const c = chapters[n]
+    spread.innerHTML = `<figure><img src="${c.image}" alt="${c.alt}"></figure>
+  <article><small>${c.label}</small><h2 id="panel-title">${c.title}</h2>
+  <h3>${c.subtitle}</h3>${c.copy.map((p) => '<p>' + p + '</p>').join('')}
+  ${n === 3 ? '<a href="https://4everyung.vercel.app/customization/" target="_blank" rel="noopener">Start a commission ↗</a>' : ''}
+  </article>`
+    count.textContent = 'Chapter 0' + (n + 1) + ' / 0' + chapters.length
+    back.disabled = n === 0
+    next.disabled = n === chapters.length - 1
+    if (direction && !reduced.matches) {
+      const side = direction > 0 ? 'article' : 'figure'
+      get(side, spread).animate(
+        [
+          { transform: 'perspective(1100px) rotateY(' + direction * 79 + 'deg)', opacity: 0.4 },
+          { transform: 'perspective(1100px) rotateY(0)', opacity: 1 },
+        ],
+        { duration: 460, easing: 'cubic-bezier(.22,.75,.26,1)' },
+      )
+    }
+    panel.scrollTop = 0
+    if (document.activeElement === next && next.disabled) back.focus({ preventScroll: true })
+    if (document.activeElement === back && back.disabled) next.focus({ preventScroll: true })
+  }
+  back.onclick = () => read(page - 1)
+  next.onclick = () => read(page + 1)
+  const events = new AbortController()
+  panel.addEventListener('close', () => events.abort(), { once: true })
+  panel.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault()
+        read(page + (e.key === 'ArrowRight' ? 1 : -1))
+      }
+    },
+    { signal: events.signal },
+  )
+  let start = 0
+  spread.onpointerdown = (e) => {
+    start = e.clientX
+  }
+  spread.onpointerup = (e) => {
+    if (Math.abs(e.clientX - start) > 48) read(page + (e.clientX < start ? 1 : -1))
+  }
+  read(0)
+}
+
+===== src/book.css =====
+
+#desk-book {
+  position: absolute;
+  left: 889px;
+  top: 417px;
+  width: 91px;
+  height: 118px;
+  display: grid;
+  transform: perspective(580px) rotateY(-14deg) rotateX(-10deg) rotateZ(2deg);
+  transform-origin: bottom;
+  transition: transform 0.34s;
+  background: linear-gradient(90deg, #171024, #473059 7%, #281837 12%, #412259);
+  border-radius: 5px 2px 2px 5px;
+  box-shadow:
+    inset 3px 0 3px #fff3,
+    2px 0 #f2dfbf,
+    4px 0 #b19a74,
+    6px 0 #241530,
+    0 5px 7px #100a15aa;
+}
+#desk-book span {
+  display: grid;
+  place-items: center;
+  border: 1px solid #d0b692;
+  padding: 9px 4px;
+  width: 72px;
+  height: 103px;
+  margin-left: 5px;
+  font:
+    900 20px Arial,
+    sans-serif;
+  letter-spacing: -1px;
+  color: #dbfa32;
+}
+#desk-book img {
+  width: 61px;
+  filter: invert(1);
+}
+#desk-book:is(:hover, :focus-visible) {
+  transform: perspective(580px) translateY(-7px) rotateY(0);
+}
+#desk-book:after {
+  content: '+';
+  position: absolute;
+  right: -14px;
+  top: -11px;
+  border-radius: 50%;
+  width: 29px;
+  height: 29px;
+  background: #dbfa32;
+  color: #15101d;
+  font: 24px/29px Arial;
+  box-shadow: 0 2px 8px #0007;
+}
+#panel.story {
+  background: radial-gradient(ellipse at top, #4d316977, #100a17ca);
+  padding: 72px 5vw 22px;
+  overflow: auto;
+  color: #faf5ff;
+  --gold: #dbfa32;
+}
+#panel.story[open] {
+  display: flex;
+}
+.story .panel-close {
+  top: 14px;
+  right: 4vw;
+  position: fixed;
+}
+.volume {
+  width: min(100%, 960px);
+  margin: auto;
+  min-width: 0;
+}
+.spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #f5f0e7;
+  color: #241b19;
+  border-radius: 5px;
+  box-shadow:
+    0 3px #ccbea8,
+    0 5px #fffaee,
+    0 7px #bcab93,
+    0 0 0 11px #442258,
+    0 34px 64px #0009;
+  touch-action: pan-y;
+}
+.spread figure,
+.spread article {
+  position: relative;
+  min-width: 0;
+  background: #f5f0e7;
+  transform-origin: left center;
+  padding: clamp(24px, 4vw, 56px);
+}
+.spread figure {
+  transform-origin: right center;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, #fffaf1, #f2ebdd 90%, #b9a98e);
+}
+.spread figure img {
+  width: 100%;
+  max-height: 59dvh;
+  object-fit: contain;
+  pointer-events: none;
+}
+.spread article {
+  background: linear-gradient(90deg, #c4b399, #f3ecde 5%, #fffaf1 20%);
+  align-content: center;
+}
+.spread small,
+.binding span {
+  font: 700 12px/1.4 monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.spread small,
+.spread a {
+  color: #5d3b87;
+}
+.spread h2 {
+  font:
+    900 clamp(38px, 4.5vw, 65px)/0.96 Arial,
+    sans-serif;
+  letter-spacing: -0.075em;
+  margin: 18px 0 12px;
+}
+.spread h3 {
+  font:
+    italic 23px/1.1 Georgia,
+    serif;
+  color: #5d3b87;
+}
+.spread p,
+.spread a {
+  font:
+    17px/1.52 Georgia,
+    serif;
+  margin-top: 16px;
+}
+.spread a {
+  display: inline-block;
+  text-decoration: underline;
+}
+.binding {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 30px;
+}
+.binding button:disabled {
+  opacity: 0.33;
+  cursor: default;
+}
+@media (max-width: 720px) {
+  #panel.story {
+    padding: 71px 6vw 14px;
+  }
+  .spread {
+    display: block;
+  }
+  .spread figure {
+    height: clamp(115px, 22dvh, 220px);
+    padding: 0;
+    overflow: hidden;
+  }
+  .spread figure img {
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 27%;
+  }
+  .spread article {
+    padding: 21px 24px;
+  }
+  .spread p,
+  .spread a {
+    font-size: 16px;
+    line-height: 1.4;
+    margin-top: 12px;
+  }
+  .spread h2 {
+    font-size: 36px;
+    margin: 10px 0;
+  }
+  .spread h3 {
+    font-size: 19px;
+  }
+  .binding {
+    position: sticky;
+    bottom: 0;
+    background: #15101df5;
+    border-radius: 32px;
+    padding: 4px;
+    margin: 25px auto 0;
+    width: fit-content;
+    gap: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #desk-book {
+    transition: none;
+  }
+}
+@media (max-aspect-ratio: 9/20) {
+  #desk-book {
+    left: 862px;
+  }
+}
+#welcome {
+  pointer-events: none;
+}
+#welcome button {
+  pointer-events: auto;
+}
+
+===== src/main.ts =====
+
+import { reception } from './reception'
+import './style.css'
+import { tour } from './scene'
+import { get, icon, previous, reduced } from './ui'
+import { rooms, works, num } from './collection'
+import './panels.css'
+import { setupPanels } from './panels'
+import { setupSound } from './sound'
+import { setupViewer } from './viewer'
+const steps = get('#steps')
+steps.innerHTML = rooms
+  .map((room, i) => `<button aria-label="Room ${i + 1}, ${room.name}"></button>`)
+  .join('')
+get('#previous').innerHTML = previous()
+get('#next').innerHTML = icon('arrow', 24)
+get('#index').insertAdjacentHTML('afterbegin', icon('grid', 18))
+get('#expand').innerHTML = icon('enter', 23)
+get('#menu').innerHTML = icon('menu')
+const plaque = get('.plaque')
+function changeRoom(stop: number) {
+  const n = Math.floor(stop / 3),
+    work = works[stop]
+  get('#next').title = stop % 3 === 2 ? 'Enter ' + rooms[(n + 1) % rooms.length].name : 'Next artwork'
+  get('#previous').title =
+    stop % 3 === 0 ? 'Return to ' + rooms[(n + rooms.length - 1) % rooms.length].name : 'Previous artwork'
+  plaque.innerHTML = `<strong>${work.title}</strong><span>${work.artist} · ${work.preview ? 'Preview' : work.date}</span>`
+  const info = get('.room-info')
+  info.innerHTML = `<span class="eyebrow">Room ${num(n + 1)} / ${num(rooms.length)}<span class="count">Artwork ${num(stop + 1)} / ${works.length}</span></span><h1>${rooms[n].name}</h1>`
+  if (!reduced.matches)
+    info.animate(
+      [
+        { opacity: 0.1, transform: 'translateY(9px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 540, easing: 'ease-out' },
+    )
+  for (const [i, btn] of [...steps.children].entries()) {
+    if (i === n) btn.setAttribute('aria-current', 'true')
+    else btn.removeAttribute('aria-current')
+  }
+}
+const stride = setupSound(get('#sound'))
+const museum = tour(changeRoom, (w) => openWork(w), stride)
+get('#previous').onclick = () => museum.move(-1)
+get('#next').onclick = () => museum.move(1)
+steps.querySelectorAll('button').forEach((btn, i) => (btn.onclick = () => museum.room(i)))
+const desk = reception(stride, museum.arrival)
+const openWork = setupViewer((w) => {
+  desk.hide()
+  museum.visit(w)
+}, museum.focus)
+plaque.onclick = () => openWork(museum.work())
+const expand = get('#expand')
+function fullscreenUI() {
+  const active = Boolean(document.fullscreenElement) || document.body.classList.contains('immersive')
+  expand.ariaLabel = active ? 'Exit fullscreen' : 'Enter fullscreen'
+  expand.innerHTML = icon(active ? 'exit' : 'enter', 23)
+}
+async function fullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else if (document.fullscreenEnabled) await document.documentElement.requestFullscreen()
+    else document.body.classList.toggle('immersive')
+  } catch {
+    document.body.classList.toggle('immersive')
+  }
+  fullscreenUI()
+}
+document.addEventListener('fullscreenchange', fullscreenUI)
+expand.onclick = fullscreen
+setupPanels(
+  museum.index,
+  (n) => {
+    desk.hide()
+    museum.room(n)
+  },
+  openWork,
+  fullscreen,
+  desk.enter,
+  () => {
+    museum.room(0)
+    desk.show()
+  },
+)
+get('.wordmark').onclick = (e) => {
+  e.preventDefault()
+  desk.show()
+  museum.room(0)
+}
+document.addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey) return
+  if (desk.active() && !['Escape', 'f'].includes(e.key)) {
+    if ((e.key === 'Enter' && e.target === document.body) || ['ArrowDown', 'ArrowRight'].includes(e.key)) {
+      desk.enter()
+      e.preventDefault()
+    }
+    return
+  }
+  switch (e.key) {
+    case 'ArrowDown':
+    case 'ArrowRight':
+      museum.move(1)
+      break
+    case 'ArrowUp':
+    case 'ArrowLeft':
+      museum.move(-1)
+      break
+    case 'Enter':
+      if (e.target === document.body) openWork(museum.work())
+      else return
+      break
+    case 'Escape':
+      document.body.classList.remove('immersive')
+      fullscreenUI()
+      break
+    case 'f':
+      fullscreen()
+      break
+    default:
+      return
+  }
+  e.preventDefault()
+})
+
+===== src/panels.ts =====
+
+import { book } from './book'
+import { get, icon, reduced } from './ui'
+import { rooms, type Work, works, roomOf, num } from './collection'
+
+const panel = get<HTMLDialogElement>('#panel')
+const storage = 'aurelle:favorites'
+let list: string[] = []
+try {
+  list = JSON.parse(localStorage.getItem(storage) || '[]')
+} catch {}
+const saved = new Set(works.map((w) => w.id).filter((id) => Array.isArray(list) && list.includes(id)))
+export const favorite = (work: Work) =>
+  `<button class="save circle" data-save="${work.id}" aria-pressed="${saved.has(work.id)}" aria-label="Save ${work.title}" title="${saved.has(work.id) ? 'Remove from saved' : 'Save artwork'}">${icon('heart', 20)}</button>`
+const closeButton = '<button class="circle panel-close" aria-label="Close">' + icon('close') + '</button>'
+function show(kind: string, content: string) {
+  panel.className = kind
+  panel.innerHTML = closeButton + content
+  get('.panel-close', panel).onclick = () => panel.close()
+  if (!panel.open) panel.showModal()
+  panel.scrollTop = 0
+  if (!reduced.matches)
+    panel.animate(
+      [
+        { opacity: 0, transform: 'translateY(15px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 330, easing: 'ease-out' },
+    )
+}
+function label(title: string) {
+  return `<p class="eyebrow">Aurelle</p><h2 id="panel-title">${title}</h2>`
+}
+export function setupPanels(
+  index: () => number,
+  go: (n: number) => void,
+  open: (work: Work, sequence?: Work[]) => void,
+  expand: () => void,
+  enter: () => void,
+  home: () => void,
+) {
+  let savedOnly = false
+  panel.addEventListener('close', () => {
+    if (!panel.open) panel.replaceChildren()
+  })
+  function roomPicker() {
+    show(
+      'picker',
+      `${label('Room index')}
+    <div class="room-grid">${rooms
+      .map(
+        (r, i) => `<button data-room="${i}" ${i === index() ? 'aria-current="true"' : ''}>
+      <div class="room-image" style="background-image:url(/preview/${r.id}.webp)"></div>
+      <div class="room-caption"><small>Room ${num(i + 1)}${i === index() ? ' · Current' : ''}</small><h3>${r.name}</h3></div>
+      ${icon('upRight')}
+    </button>`,
+      )
+      .join('')}</div>`,
+    )
+    panel.querySelectorAll<HTMLButtonElement>('[data-room]').forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          panel.close()
+          go(Number(btn.dataset.room))
+        }),
+    )
+  }
+
+  function results() {
+    const query = get<HTMLInputElement>('#search').value.trim().toLowerCase()
+    const room = Number(get<HTMLSelectElement>('#filter').value)
+    const matches = works.filter(
+      (w) =>
+        (room === -1 || roomOf(w) === room) &&
+        (!savedOnly || saved.has(w.id)) &&
+        (w.title + ' ' + w.artist + ' ' + w.series + ' ' + w.medium + ' ' + w.date)
+          .toLowerCase()
+          .includes(query),
+    )
+    get('#saved').setAttribute('aria-pressed', String(savedOnly))
+    get('#saved span').textContent = 'Saved (' + saved.size + ')'
+    const grid = get('.art-grid')
+    grid.innerHTML = matches
+      .map(
+        (w, i) => `<article>
+      <button class="art-card" data-work="${i}">
+        <div class="crop" style="aspect-ratio:${w.ratio}"><img loading="lazy" decoding="async" src="/catalog/${w.id}.webp" alt=""></div>
+        <h3>${w.title}</h3>
+        <span>${w.artist} · ${w.preview ? 'Preview' : w.date}</span>
+      </button>${favorite(w)}</article>`,
+      )
+      .join('')
+    grid
+      .querySelectorAll<HTMLButtonElement>('[data-work]')
+      .forEach((btn, i) => (btn.onclick = () => open(matches[i], matches)))
+    if (!matches.length) {
+      const none = savedOnly && !saved.size
+      grid.innerHTML = `<div class="empty"><h3>${none ? 'No saved artworks yet' : 'No works found'}</h3>
+        <p>${none ? 'Select the heart on an artwork to save it here on this device.' : 'Try another title, artist or room.'}</p>
+        <button class="pill">Show all works</button></div>`
+      get('.empty button').onclick = collection
+    }
+  }
+  function collection() {
+    savedOnly = false
+    show(
+      'collection',
+      `${label('The Collection')}
+      <div class="filters">
+        <label>${icon('search', 20)}<input type="search" id="search" aria-label="Search by artist or title" placeholder="Search by artist or title"></label>
+        <label><select id="filter" aria-label="Filter by room"><option value="-1">All rooms</option>${rooms.map((r, i) => `<option value="${i}">${r.name}</option>`).join('')}</select>${icon('down', 18)}</label>
+        <button id="saved" class="pill">${icon('heart', 17)}<span></span></button>
+      </div>
+      <div class="art-grid" aria-live="polite"></div>`,
+    )
+    get('#search').oninput = results
+    get('#filter').onchange = results
+    get('#saved').onclick = () => {
+      savedOnly = !savedOnly
+      results()
+    }
+    results()
+  }
+  function menu() {
+    show(
+      'menu',
+      `<span id="panel-title" class="wordmark">${get('#stage').inert ? '<img src="/studio/4ever-yung-logo-transparent.png" style="width:105px;filter:invert(1)" alt="4Ever Yung">' : '<img src="/mark.svg" alt="">Aurelle'}</span>
+    <div class="menu-links">${['Reception', 'Gallery', 'Collection', 'Room index', 'About', document.fullscreenElement || document.body.classList.contains('immersive') ? 'Exit fullscreen' : 'Fullscreen'].map((s, i) => `<button data-action="${['home', 'gallery', 'collection', 'rooms', 'about', 'expand'][i]}">${s}${icon('upRight')}</button>`).join('')}</div>`,
+    )
+  }
+  function about() {
+    book(panel, show)
+  }
+  const actions: Record<string, () => void> = {
+    home: () => {
+      panel.close()
+      home()
+    },
+    gallery: () => {
+      panel.close()
+      enter()
+    },
+    collection,
+    rooms: roomPicker,
+    about,
+    expand: () => {
+      panel.close()
+      expand()
+    },
+  }
+  get('#menu').onclick = menu
+  document.addEventListener('click', (event) => {
+    const target = (event.target as Element).closest<HTMLButtonElement>('button')
+    if (!target) return
+    if (target.dataset.action) actions[target.dataset.action]()
+    const id = target.dataset.save
+    if (!id) return
+    if (saved.has(id)) saved.delete(id)
+    else saved.add(id)
+    try {
+      localStorage.setItem(storage, JSON.stringify([...saved]))
+    } catch {}
+    for (const btn of document.querySelectorAll<HTMLButtonElement>(`[data-save="${id}"]`)) {
+      btn.setAttribute('aria-pressed', String(saved.has(id)))
+      btn.title = saved.has(id) ? 'Remove from saved' : 'Save artwork'
+    }
+    if (panel.open && panel.className === 'collection') {
+      get('#saved span').textContent = 'Saved (' + saved.size + ')'
+      if (savedOnly) results()
+    }
+  })
+}
+
+===== src/scene.ts =====
+
+import { Matrix4, Vector3 } from 'three'
+import { works, wrap, type Work } from './collection'
+import { get, icon, clamp, reduced } from './ui'
+import { renderer } from './renderer'
+import { halls } from './architecture'
+import { camera, position, fit } from './walk'
+
+const count = works.length,
+  view = new Matrix4(),
+  point = new Vector3()
+function targets(open: (work: Work) => void) {
+  return works.map((work) => {
+    const button = document.createElement('button')
+    button.hidden = true
+    button.innerHTML = `<span class="beacon">${icon('plus', 20)}</span><span class="tip">View artwork</span>`
+    button.ariaLabel = 'View ' + work.title + ' by ' + work.artist
+    button.onclick = () => open(work)
+    get('#hits').append(button)
+    return button
+  })
+}
+function place(button: HTMLButtonElement, corners: Vector3[], w: number, h: number, main: boolean) {
+  let l = Infinity,
+    t = Infinity,
+    r = -Infinity,
+    b = -Infinity
+  for (const p of corners) {
+    point.copy(p).applyMatrix4(view)
+    const x = ((point.x + 1) * w) / 2,
+      y = ((1 - point.y) * h) / 2
+    l = Math.min(l, x)
+    t = Math.min(t, y)
+    r = Math.max(r, x)
+    b = Math.max(b, y)
+  }
+  l = Math.max(l, 0)
+  r = Math.min(r, w)
+  if (r - l < 20 || b - t < 10) {
+    button.hidden = true
+    return
+  }
+  button.className = 'target ' + (main ? 'main-art' : 'lateral')
+  const width = r - l,
+    height = b - t,
+    margin = clamp(Math.min(width * 0.1, height * 0.16), 20, 48)
+  button.style.cssText = `left:${l}px;top:${t}px;width:${width}px;height:${height}px;--x:${main ? width - margin : clamp(width / 2, 27 - l, w - l - 27)}px;--y:${main ? height - margin : height / 2}px`
+  button.hidden = false
+}
+export function tour(
+  onStop: (n: number) => void,
+  onWork: (work: Work) => void,
+  onStep: (power: number) => void,
+) {
+  const stage = get('#stage'),
+    plaque = get('.plaque'),
+    buttons = targets(onWork)
+  const touch = matchMedia('(pointer:coarse)').matches
+  const dust = get('#motes')
+  if (!touch && !reduced.matches)
+    for (let i = 0; i < 18; i++) {
+      const mote = document.createElement('i')
+      mote.className = 'mote'
+      mote.style.cssText = `left:${100 * Math.random()}%;top:${100 * Math.random()}%;animation-duration:${10 + Math.random() * 15}s;animation-delay:-${Math.random() * 22}s`
+      dust.append(mote)
+    }
+  let arrival = 0,
+    current = 0,
+    target = 0,
+    progress = 0,
+    intro = reduced.matches ? 0 : 1
+  let mx = 0,
+    my = 0,
+    x = 0,
+    y = 0,
+    last = 0,
+    frame = 0,
+    approach = 0,
+    zoom = 0
+  let glide: { from: number; start: number; duration: number; initial: number } | null = null
+  let drag: {
+    id: number
+    x: number
+    y: number
+    from: number
+    axis?: 'x' | 'y'
+    last: number
+    speed: number
+    delta: number
+  } | null = null
+  let blockClick = false
+  const wake = () => {
+    if (!frame && !document.hidden) frame = requestAnimationFrame(tick)
+  }
+  const scene = renderer(get('#world'), wake)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      cancelAnimationFrame(frame)
+      frame = 0
+      drag = null
+      stage.classList.remove('dragging')
+      go(current)
+    } else wake()
+  })
+  function tick(now: number) {
+    frame = 0
+    const dt = clamp((now - last) / 1000, 0.001, 0.05)
+    last = now
+    const smooth = (n: number, t: number, speed: number) => {
+      const d = (t - n) * Math.exp(-dt * speed)
+      return reduced.matches || Math.abs(d) < 0.0002 ? t : t - d
+    }
+    intro = smooth(intro, 0, 3.4)
+    x = smooth(x, mx, 4.5)
+    y = smooth(y, my, 4.5)
+    zoom = smooth(zoom, approach, 7)
+    if (reduced.matches) {
+      if (!drag?.axis) progress = target
+      glide = null
+    } else if (drag?.axis) progress = smooth(progress, target, 14)
+    else if (glide) {
+      // Continuous tangent at release, with a smooth ease into the next viewing position.
+      const t = clamp((now - glide.start) / glide.duration, 0, 1)
+      const u = 1 - t,
+        blend = t * t * (3 - 2 * t)
+      progress = glide.from + (target - glide.from) * blend + glide.initial * t * u * u
+      if (t >= 1) {
+        progress = target
+        glide = null
+      }
+    }
+    const shown = wrap(Math.round(progress), count)
+    if (shown !== showing && !drag?.axis) {
+      showing = shown
+      onStop(shown)
+    }
+    const w = stage.clientWidth,
+      h = stage.clientHeight
+    if (!w || !h) return
+    const { i, s, sy, pace } = position(progress, w, h, x, y, intro, zoom, reduced.matches, arrival)
+    const room = halls[i],
+      mount = room.mounts[s]
+    if (
+      glide &&
+      !reduced.matches &&
+      lastStride >= 0 &&
+      Math.abs(Math.floor(pace) - Math.floor(lastStride)) === 1
+    )
+      onStep(Math.min(1, Math.abs(pace - lastStride) / dt / 4))
+    lastStride = glide ? pace : -1
+    view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    scene.draw(progress, w, h, view, camera.matrixWorld, sy)
+    const settled = !drag?.axis && !glide && zoom < 0.03
+    for (const [index, btn] of buttons.entries()) {
+      if (!settled || (index !== current && (s !== 0 || scene.flat || Math.floor(index / 3) !== i)))
+        btn.hidden = true
+    }
+    plaque.hidden = !settled
+    if (settled) {
+      if (scene.flat) {
+        // Match the 2D fallback to the same glass card and clickable frame.
+        const scale = fit(i, s, w, h),
+          factor = scale.sx
+        const cx = w / 2 + (s ? 0 : mount.center.x * factor),
+          cy = sy + (room.eye - mount.center.y) * scale.sy
+        view.makeScale(2 / w, -2 / h, 1).setPosition(-1, 1, 0)
+        const lower = cy + mount.height * scale.sy * 0.5,
+          half = mount.width * factor * 0.5
+        place(
+          buttons[current],
+          [new Vector3(cx - half, cy - mount.height * scale.sy * 0.5, 0), new Vector3(cx + half, lower, 0)],
+          w,
+          h,
+          true,
+        )
+        point.set(cx, lower, 0)
+      } else {
+        place(buttons[current], mount.corners, w, h, true)
+        if (!s) room.lateral.forEach((corners, k) => place(buttons[i * 3 + 2 - k], corners, w, h, false))
+        point.copy(mount.foot).applyMatrix4(view)
+        point.set((point.x + 1) * w * 0.5, (1 - point.y) * h * 0.5, 0)
+      }
+      const cx = clamp(point.x, plaque.offsetWidth / 2 + 8, w - plaque.offsetWidth / 2 - 8)
+      plaque.style.left = cx + 'px'
+      plaque.style.top = point.y + 'px'
+      plaque.style.setProperty('--shine', 40 + x * 35 + '%')
+    }
+    dust.style.transform = 'translate(' + -x * 18 + 'px,' + -y * 15 + 'px)'
+    if (approach && zoom > 0.97) {
+      zoom = approach
+      return
+    }
+    if (
+      intro ||
+      glide ||
+      (!reduced.matches && progress !== target) ||
+      x !== mx ||
+      y !== my ||
+      zoom !== approach
+    )
+      wake()
+  }
+  let lastStride = -1,
+    showing = 0
+  function go(n: number, velocity = 0, jump = false) {
+    const next = wrap(n, count)
+    const around = Math.round(progress),
+      half = Math.floor(count / 2)
+    target = around + wrap(next - around + half, count) - half
+    const distance = target - progress
+    const crossing = wrap(Math.floor(Math.min(progress, target) + 0.0001), 3) === 2
+    const throughDoor = crossing || Math.abs(distance) > 1.02
+    const time = throughDoor ? 3200 : 1750
+    const duration = clamp(
+      (time * Math.abs(distance) ** 0.76) / (1 + Math.min(0.38, Math.abs(velocity) * 0.19)),
+      340,
+      3650,
+    )
+    const direct = jump && Math.abs(distance) > 1.05
+    glide =
+      distance && !direct && !reduced.matches
+        ? {
+            from: progress,
+            start: performance.now(),
+            duration,
+            initial:
+              Math.sign(distance) *
+              clamp(
+                (Math.sign(distance) * velocity * duration) / 1000,
+                0,
+                Math.abs(distance) * (throughDoor ? 1.05 : 1.5),
+              ),
+          }
+        : null
+    if (!glide) {
+      progress = target
+      if (direct && !reduced.matches) {
+        intro = 1
+        stage.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 375, easing: 'ease-out' })
+      }
+    }
+    if (current !== next) {
+      current = next
+      plaque.hidden = true
+    }
+    wake()
+  }
+  function move(direction: number) {
+    go(current + direction)
+  }
+  function start(ev: PointerEvent) {
+    if (ev.button || drag || !ev.isPrimary) return
+    blockClick = false
+    drag = {
+      id: ev.pointerId,
+      x: ev.clientX,
+      y: ev.clientY,
+      from: progress,
+      last: ev.timeStamp,
+      speed: 0,
+      delta: 0,
+    }
+  }
+  stage.addEventListener('pointerdown', start)
+  plaque.addEventListener('pointerdown', start)
+  window.addEventListener('pointermove', (ev) => {
+    if (drag) {
+      if (drag.id !== ev.pointerId) return
+      const dx = drag.x - ev.clientX,
+        dy = drag.y - ev.clientY
+      if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 7) {
+        drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'
+        drag.from = progress
+        // Safari may have released the pointer already on a system gesture.
+        if (!stage.hasPointerCapture(ev.pointerId) && ev.buttons) {
+          try {
+            stage.setPointerCapture(ev.pointerId)
+          } catch {
+            drag = null
+            return
+          }
+        }
+        stage.classList.add('dragging')
+        plaque.hidden = true
+        glide = null
+      }
+      if (!drag.axis) return
+      const span = drag.axis === 'x' ? stage.clientWidth : Math.min(stage.clientHeight * 0.66, 560)
+      const delta = (drag.axis === 'x' ? dx : dy) / span
+      const speed = ((delta - drag.delta) * 1000) / Math.max(8, ev.timeStamp - drag.last)
+      drag.speed = drag.speed * 0.52 + clamp(speed, -3, 3) * 0.48
+      drag.delta = delta
+      drag.last = ev.timeStamp
+      const crossing = wrap(Math.floor(drag.from + (delta < 0 ? -0.0001 : 0)), 3) === 2
+      target = drag.from + clamp(delta, -1, 1) * (touch ? (crossing ? 0.44 : 0.65) : 0.93)
+      mx = my = 0
+      wake()
+    } else if (ev.pointerType === 'mouse' && !reduced.matches && !document.querySelector('dialog[open]')) {
+      mx = (ev.clientX / innerWidth) * 2 - 1
+      my = (ev.clientY / innerHeight) * 2 - 1
+      wake()
+    }
+  })
+  function release(ev: PointerEvent) {
+    if (drag?.id !== ev.pointerId) return
+    const gesture = drag
+    drag = null
+    if (!gesture.axis) return
+    blockClick = true
+    stage.classList.remove('dragging')
+    const velocity = ev.timeStamp - gesture.last < 110 ? gesture.speed : 0
+    const flick =
+      Math.abs(gesture.delta) > 0.12 || (Math.abs(gesture.delta) > 0.035 && Math.abs(velocity) > 0.55)
+    const next =
+      flick && ev.type === 'pointerup' ? Math.round(gesture.from) + Math.sign(gesture.delta) : current
+    go(next, velocity)
+  }
+  window.addEventListener('pointerup', release)
+  window.addEventListener('pointercancel', release)
+  stage.addEventListener('lostpointercapture', (e) => {
+    if (e.target === stage) release(e)
+  })
+  function suppressDragClick(ev: MouseEvent) {
+    if (blockClick && ev.detail) {
+      ev.stopImmediatePropagation()
+      blockClick = false
+    }
+  }
+  stage.addEventListener('click', suppressDragClick, true)
+  plaque.addEventListener('click', suppressDragClick, true)
+  let wheel = 0,
+    wheelTime = 0,
+    idle = 0,
+    direction = 0
+  get('#gallery').addEventListener(
+    'wheel',
+    (ev) => {
+      if (get('#stage').inert || ev.ctrlKey || drag) return
+      ev.preventDefault()
+      const now = performance.now()
+      const delta =
+        (Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY) * (ev.deltaMode ? 35 : 1)
+      const paused = now - wheelTime > 180
+      const reverse = Math.sign(delta) !== direction
+      if (paused || reverse) wheel = 0
+      wheelTime = now
+      // Ignore trackpad tails, but do not extend the lock on sustained input.
+      if (now < idle && !reverse && !paused) return
+      if (now < idle + 300 && !paused && !reverse && Math.abs(delta) < 5) return
+      direction = Math.sign(delta)
+      wheel += delta
+      if (Math.abs(wheel) > 40) {
+        // A sustained wheel must not accelerate past several paintings or
+        // reverse around the loop. Allow immediate deliberate reversals.
+        if (glide && Math.sign(target - progress) === direction && Math.abs(target - progress) > 0.025) {
+          wheel = 0
+          return
+        }
+        move(direction)
+        idle = now + 760
+        wheel = 0
+      }
+    },
+    { passive: false },
+  )
+  window.addEventListener('resize', wake)
+  window.addEventListener('pageshow', wake)
+  onStop(0)
+  wake()
+  return {
+    arrival: (remaining: number) => {
+      arrival = remaining
+      wake()
+    },
+    room: (i: number) => go(i * 3, 0, true),
+    visit: (work: Work) => go(works.indexOf(work), 0, true),
+    move,
+    focus: (value: boolean) => {
+      approach = +value
+      mx = my = 0
+      wake()
+    },
+    index: () => Math.floor(current / 3),
+    work: () => works[current],
+  }
+}
+
+===== src/walk.ts =====
+
+import { PerspectiveCamera } from 'three'
+import { wrap } from './collection'
+import { halls } from './architecture'
+import { bay, distance, entry, passage } from './plan'
+import { clamp } from './ui'
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+const ease = (t: number) => {
+  t = clamp(t, 0, 1)
+  return t * t * (3 - 2 * t)
+}
+const TAU = 2 * Math.PI
+const setback = 715
+export const camera = new PerspectiveCamera(48, 1, 2, 6800)
+
+export function fit(index: number, slot: number, w: number, h: number) {
+  const { mounts } = halls[index],
+    m = mounts[slot]
+  const aspect = w / h,
+    portrait = clamp((1.28 - aspect) / 0.65, 0, 1)
+  const compact = h < 880 && w <= 760 && (h > 560 || aspect <= 1)
+  const sy =
+    (compact ? (aspect < 0.65 ? 0.46 : 0.425) : 0.49) - 0.03 * portrait + 0.037 * clamp(aspect - 1.78, 0, 1)
+  if (!slot) {
+    const visibleWidth = clamp(1090 * aspect, 890, 1600)
+    const visibleHeight = clamp(visibleWidth / aspect, 830, Math.max(975, (visibleWidth / aspect) * 0.8))
+    const scale = Math.min(
+      (w * 0.84) / m.width,
+      Math.max(w / visibleWidth, h / visibleHeight),
+      (h * 0.49) / m.height,
+    )
+    return { sx: scale, sy: scale, origin: sy }
+  }
+  const size = Math.min((w * 0.835) / m.width, (h * (w < 760 && aspect > 1 ? 0.43 : 0.48)) / m.height)
+  return { sx: size, sy: size, origin: sy - (index === 1 ? 0.026 : 0) }
+}
+
+// A walk is parameterised by distance along the route, not a timer for
+// each object. Reversing a gesture retraces precisely the same path.
+export function position(
+  stop: number,
+  w: number,
+  h: number,
+  lookX: number,
+  lookY: number,
+  intro: number,
+  zoom: number,
+  still: boolean,
+  arrival = 0,
+) {
+  const i = wrap(Math.floor(stop / 3)),
+    next = wrap(i + 1),
+    local = wrap(stop, 3)
+  const s = Math.floor(local),
+    t = local - s
+  const room = halls[i],
+    to = halls[next]
+  const from = fit(i, s, w, h),
+    end = fit(s === 2 ? next : i, (s + 1) % 3, w, h)
+  const motion = Math.sin(t * Math.PI)
+  const side = room.R - setback
+  let x = 0,
+    y = room.eye,
+    z = 0,
+    yaw = 0,
+    pace = 0
+  if (s === 0) {
+    // Walk into the salon, then turn to the adjacent wall.
+    x = side * t - 56 * motion
+    z = -(distance - bay / 2) * t
+    yaw = -Math.PI * 0.5 * mix(t, ease(t), 0.29)
+    pace = 5.5 * t
+  } else if (s === 1) {
+    // Step back and look towards the next frame while moving along the wall.
+    x = side - 100 * motion
+    z = (distance - bay / 2) * (t - 1)
+    yaw = -Math.PI * 0.5 - 0.26 * Math.sin(TAU * t)
+    pace = 5.55 * t
+  } else {
+    // Look through the opening before crossing the sill. The horizontal
+    // tangent is aligned to the new room well before reaching the door.
+    const advance = t * (0.69 + 0.31 * t)
+    x = side + (setback + passage + entry) * advance
+    z = bay * ease(t / 0.42)
+    yaw = -Math.PI * 0.5 - 0.71 * ease(t / 0.18) * (1 - ease((t - 0.15) / 0.285))
+    y = mix(room.eye, to.eye, ease((t - 0.34) / 0.52))
+    pace = 11 * advance + 2 * ease(t / 0.42)
+  }
+  const bias = s === 2 ? ease((t - 0.49) / 0.51) : t
+  const startRange = (s ? setback : distance) - 14
+  const endRange = (s === 2 ? distance : setback) - 14
+  let fx = mix(from.sx * startRange, end.sx * endRange, bias)
+  let fy = mix(from.sy * startRange, end.sy * endRange, bias)
+  const sy = mix(from.origin, end.origin, bias)
+  // Widen the lens slightly during a turn so the opening stays in view.
+  const wide = s === 2 ? ease(t / 0.16) * (1 - ease((t - 0.4) / 0.48)) : motion * 0.31
+  fx = mix(fx, Math.min(w * 0.69, h * 1.07), wide * 0.82)
+  fy = mix(fy, Math.min(w * 0.69, h * 1.07), wide * 0.82)
+  const stride = still ? 0 : motion
+  const sway = stride * Math.sin(Math.PI * pace) * 4.1
+  const rise = stride * Math.sin(TAU * pace) * 2.9
+  const forward = (intro * 43 + zoom * 201) * (s ? 0.7 : 1)
+  // Travel from just inside the threshold to the normal first viewing position.
+  if (arrival > 0 && !still) {
+    const phase = arrival * 3 * Math.PI,
+      weight = Math.sin(arrival * Math.PI)
+    z += 840 * arrival
+    x += weight * (54 + Math.sin(phase) * 5)
+    y += weight * Math.sin(phase * 2) * 3
+    yaw -= weight * 0.048
+  }
+  const sideways = sway + lookX * 19
+  camera.position.set(
+    x + sideways * Math.cos(yaw) - forward * Math.sin(yaw),
+    y + rise - lookY * 13 + zoom * 19,
+    z - sideways * Math.sin(yaw) - forward * Math.cos(yaw),
+  )
+  camera.rotation.set(lookY * 0.006 - stride * 0.012, yaw + lookX * 0.009, -sway * 0.001, 'YXZ')
+  camera.fov = (2 * Math.atan(h / (2 * fy)) * 180) / Math.PI
+  camera.aspect = w / fx / (h / fy)
+  camera.updateProjectionMatrix()
+  camera.projectionMatrix.elements[9] = 2 * sy - 1
+  camera.updateMatrixWorld()
+  return { i, s, fx, fy, sy: sy * h, pace }
+}
+
+===== tests/gallery.spec.ts =====
+
+import { test, expect, type Page } from '@playwright/test'
+import { rooms, works } from '../src/collection'
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', (e) => {
+    throw e
+  })
+  page.on('response', (res) => {
+    expect(res.status(), res.url()).toBeLessThan(400)
+  })
+  await page.goto('/#gallery')
+  await expect(page.locator('h1')).toHaveText(rooms[0].name)
+})
+
+async function expectStop(page: Page, index: number) {
+  const work = works[index]
+  const room = Math.floor(index / 3)
+  const plaque = page.locator('.plaque')
+  await expect(plaque.locator('strong')).toHaveText(work.title)
+  await expect(plaque).toBeVisible()
+  await expect(plaque).toContainText(work.artist)
+  await expect(page.locator('.main-art:visible')).toHaveAccessibleName(
+    'View ' + work.title + ' by ' + work.artist,
+  )
+  await expect(page.locator('h1')).toHaveText(rooms[room].name)
+  await expect(page.locator('#steps button').nth(room)).toHaveAttribute('aria-current', 'true')
+  await expect(page.locator('.count')).toHaveText('Artwork ' + String(index + 1).padStart(2, '0') + ' / 15')
+}
+
+test('drag, reverse and walk through the first doorway in both directions', async ({ page }) => {
+  await page.mouse.move(900, 390)
+  await page.mouse.down()
+  await page.mouse.move(530, 410, { steps: 4 })
+  await page.mouse.up()
+  await expectStop(page, 1)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.keyboard.press('ArrowRight')
+  await expectStop(page, 2)
+  await page.mouse.wheel(0, 100)
+  await expect(page.locator('.plaque')).toBeHidden()
+  await expectStop(page, 3)
+  await page.keyboard.press('ArrowUp')
+  await expectStop(page, 2)
+  await page.mouse.wheel(0, -100)
+  await expectStop(page, 1)
+  await page.locator('#index').click()
+  await page.locator('[data-room="4"]').click()
+  await expectStop(page, 12)
+})
+
+test('all fifteen paintings and their glass cards are reachable on the tour', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(new Set(works.map((w) => w.id)).size).toBe(15)
+  for (const [index, work] of works.entries()) {
+    await expectStop(page, index)
+    await page.locator('.main-art:visible').click()
+    await expect(page.locator('#art-title')).toHaveText(work.title)
+    await page.keyboard.press('Escape')
+    await page.locator('#next').click()
+  }
+  await expectStop(page, 0)
+  await page.locator('#previous').click()
+  await expectStop(page, 14)
+  for (const i of [0, 3, 2, 1, 4]) {
+    await page.locator('#steps button').nth(i).click()
+    await expectStop(page, 3 * i)
+  }
+})
+
+test('locating a side painting in the collection lands on that exact painting', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('nav [data-action=collection]').click()
+  await page.locator('.art-card').nth(7).click()
+  await page.locator('#location').click()
+  await expectStop(page, 7)
+})
+
+test('catalog search, filtering, saving, reloading and visiting a work', async ({ page }) => {
+  const collection = page.locator('nav [data-action=collection]')
+  await collection.click()
+  const items = page.locator('.art-card')
+  await expect(items).toHaveCount(works.length)
+  await page.locator('#search').fill('wildlife')
+  await expect(items).toHaveCount(3)
+  await page.locator('#filter').selectOption('3')
+  await expect(items).toHaveCount(0)
+  await page.getByText('Show all works').click()
+  await page.locator('#filter').selectOption('3')
+  await expect(items).toHaveCount(3)
+  await items.first().click()
+  await page.locator('.detail .save').click()
+  await page.reload()
+  await collection.click()
+  await page.locator('#saved').click()
+  await expect(items).toHaveCount(1)
+  await items.first().click()
+  await expect(page.locator('#art-title')).toHaveText(works[9].title)
+  await page.locator('#location').click()
+  await expect(page.locator('h1')).toHaveText('The Blue Salon')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.locator('nav [data-action=about]').click()
+  await page.locator('.panel-close').click()
+  await expect(page.locator('#panel')).not.toBeVisible()
+  await page.locator('#sound').click()
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('#sound').click()
+  await expect(page.locator('#sound')).toHaveAttribute('aria-pressed', 'false')
+  await page.locator('#expand').click()
+  await expect(page.locator('#expand')).toHaveAttribute('aria-label', 'Exit fullscreen')
+  await page.locator('#expand').click()
+  await expect(page.locator('#expand')).toHaveAttribute('aria-label', 'Enter fullscreen')
+})
+
+test('zoom, pan, reset, escape and traverse the works', async ({ page }) => {
+  await page.locator('.main-art:visible').click()
+  await page.locator('#inspect').click()
+  await expect(page.locator('#fit')).toHaveText('155%')
+  await page.locator('#more').click()
+  await page.mouse.move(480, 320)
+  await page.mouse.down()
+  await page.mouse.move(780, 490, { steps: 4 })
+  await page.mouse.up()
+  await expect(page.locator('#pan img')).toHaveAttribute('style', /translate3d\(300px/)
+  await page.locator('#fit').click()
+  await expect(page.locator('#fit')).toHaveText('100%')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#lightbox')).not.toBeVisible()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('#art-title')).toHaveText(works.at(-1)!.title)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 })
+  test('vertical gestures over the card, constrained canvas and fallback', async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page)
+    const card = page.locator('.plaque')
+    const canvas = page.locator('#world canvas')
+    const dimensions = () => canvas.evaluate((c: HTMLCanvasElement) => [c.width, c.height])
+    await expect(card).toBeVisible()
+    const [w, h] = await dimensions()
+    expect(w * h).toBeLessThanOrEqual(950000)
+    await page.setViewportSize({ width: 390, height: 760 })
+    await expect.poll(dimensions).toEqual([w, h])
+    for (const [delta, stop] of [
+      [-170, 1],
+      [170, 0],
+    ]) {
+      const bounds = (await card.boundingBox())!
+      const x = bounds.x + bounds.width / 2
+      const y = bounds.y + bounds.height / 2
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + delta }] })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await expectStop(page, stop)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(card).toBeVisible()
+    }
+    await canvas.evaluate((c: HTMLCanvasElement) =>
+      c.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(),
+    )
+    await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => !!c.getContext('2d'))).toBe(true)
+    await page.locator('#next').tap()
+    await expect(card).toBeVisible()
+    await expectStop(page, 1)
+    await page.locator('#next').tap()
+    await expectStop(page, 2)
+    await page.locator('#next').tap()
+    await expectStop(page, 3)
+  })
+  test('scroll the catalog and release the large image after zoom', async ({ page }) => {
+    await page.locator('#menu').tap()
+    await page.locator('.menu-links [data-action=collection]').tap()
+    const work = page.locator('.art-card').last()
+    await work.scrollIntoViewIfNeeded()
+    await expect(work.locator('img')).toHaveAttribute('src', /^\/catalog\//)
+    await work.tap()
+    const zoom = page.locator('#pan img')
+    await expect(zoom).not.toHaveAttribute('src', /.+/)
+    await page.locator('#inspect').tap()
+    await expect(zoom).toHaveAttribute('src', /^\/zoom\//)
+    await page.locator('.leave-zoom').tap()
+    await expect(zoom).not.toHaveAttribute('src', /.+/)
+    await page.locator('.viewer-close').tap()
+    await page.locator('.panel-close').tap()
+    await expect(page.locator('.art-card')).toHaveCount(0)
+  })
+  test('touch swipe, menu, and landscape navigation', async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page)
+    for (const [type, x] of [
+      ['touchStart', 300],
+      ['touchMove', 160],
+      ['touchMove', 50],
+      ['touchEnd', 0],
+    ] as const) {
+      await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 380 }] : [] })
+    }
+    await expectStop(page, 1)
+    await page.locator('#menu').tap()
+    await page.locator('.menu-links [data-action=collection]').tap()
+    await page.locator('.art-card').first().tap()
+    await page.locator('#inspect').tap()
+    await page.locator('#more').tap()
+    await page.locator('.leave-zoom').tap()
+    await page.locator('.viewer-close').tap()
+    await page.locator('.panel-close').tap()
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.locator('#next').tap()
+    await expectStop(page, 2)
+    await page.locator('#index').tap()
+    await expect(page.locator('.room-grid')).toBeVisible()
+  })
+})
+
+test('glass labels sit below the artwork and match the displayed work', async ({ page }) => {
+  test.slow()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height })
+    for (const [index, work] of works.entries()) {
+      if (index === 0) await page.locator('#steps button').first().click()
+      else await page.locator('#next').click()
+      await expectStop(page, index)
+      const plaque = page.locator('.plaque')
+      await expect(plaque).toBeVisible()
+      await expect(plaque).toContainText(work.title)
+      const frame = await page.locator('.main-art:visible').boundingBox()
+      const position = await plaque.boundingBox()
+      expect(position!.y).toBeGreaterThan(frame!.y + frame!.height)
+      await plaque.click()
+      await expect(page.locator('aside.glass')).toContainText(work.artist)
+      await page.locator('.reproduction').evaluate((img: HTMLImageElement) => img.decode())
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const bottom = document.querySelector('.reproduction')!.getBoundingClientRect().bottom
+            const top = document.querySelector('.detail aside')!.getBoundingClientRect().top
+            return top - bottom
+          }),
+        )
+        .toBeGreaterThan(0)
+      await page.keyboard.press('Escape')
+    }
+  }
+})
+
+test('group portrait has a second view and a sample price', async ({ page }) => {
+  await page.locator('nav [data-action=collection]').click()
+  await page.locator('.art-card').filter({ hasText: 'Group Portrait' }).click()
+  await expect(page.locator('.meta')).toContainText('Sample price')
+  await page.getByRole('button', { name: 'View with artist' }).click()
+  await expect(page.locator('.reproduction')).toHaveAttribute('src', '/thumbs/6186.webp')
+  await page.locator('#inspect').click()
+  await expect(page.locator('#pan img')).toHaveAttribute('src', /6186.webp$/)
+  await page.locator('.leave-zoom').click()
+  await page.locator('#switch-photo').click()
+  await expect(page.locator('.reproduction')).toHaveAttribute('src', '/thumbs/6185.webp')
+})
+test('reception opens onto the first artwork and returns through the wordmark', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#west')).toBeHidden()
+  await expect(page.locator('#stage')).toHaveAttribute('inert', '')
+  await page.locator('#browse').click()
+  await expect(page.locator('.art-card')).toHaveCount(works.length)
+  await page.locator('.panel-close').click()
+  await page.locator('#enter-tour').click()
+  await expect(page.locator('#reception')).toBeHidden()
+  await expectStop(page, 0)
+  await page.locator('header .wordmark').click()
+  await expect(page.locator('#reception')).toBeVisible()
+})
+
+test('the reception arch reveals a moving gallery and clears after entry', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(page.locator('#wall-logo')).toHaveAttribute('src', '/studio/4ever-yung-logo-transparent.png')
+  await expect(page.locator('#west')).toBeHidden()
+  await page.locator('#enter-tour').click()
+  await expect(page.locator('#stage')).toHaveCSS('clip-path', /^inset/)
+  await expect(page.locator('#reception')).toBeHidden({ timeout: 7000 })
+  await expect(page.locator('#stage')).toHaveCSS('clip-path', 'none')
+  await expectStop(page, 0)
+})
+
+test('read the About book at reception and return to the desk', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#west')).toBeHidden()
+  await page.locator('#desk-book').click()
+  await expect(page.locator('#panel-title')).toHaveText('4Ever Yung')
+  await page.locator('#forward-page').click()
+  await expect(page.locator('#panel-title')).toHaveText('Percy Mathebula')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('#panel-title')).toHaveText('The Art of Survival')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('#forward-page')).toBeDisabled()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#panel')).not.toBeVisible()
+  await expect(page.locator('#desk-book')).toBeFocused()
+})
+
+test('reception host reacts to the book and respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  await expect(page.locator('#west')).toBeHidden()
+  await expect(page.locator('.host-pose')).toHaveCSS('animation-name', 'host-breath')
+  await expect(page.locator('.host-head')).toHaveCSS('animation-name', 'host-settle')
+  await page.locator('#desk-book').hover()
+  await expect(page.locator('.host-neck')).not.toHaveCSS('transform', 'none')
+  await page.locator('#desk-book').click()
+  await expect(page.locator('.host-head')).toHaveCSS('animation-play-state', 'paused')
+  await page.keyboard.press('Escape')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('.host-pose')).toHaveCSS('animation-name', 'none')
+  await expect(page.locator('.host-head')).toHaveCSS('animation-name', 'none')
+})
