@@ -32,4 +32,6 @@ The optimized images are included in the source. To regenerate them after changi
 
 ## Reception
 
-The root URL opens a reception scene with an AI-generated likeness based on Percy Mathebula’s 4Ever Yung portraits. A Three.js projection aligns the desk and marble floor, with hinged CSS doors and motion adapted from 4Ever Yung’s MuseumStage. Select Enter gallery, swipe up or scroll forward to begin the tour. Select the Aurelle wordmark to return. Use /#gallery to start directly in the salon. Reduced motion skips the entrance and walking animations.
+The root URL opens a reception scene with Percy Mathebula’s original editorial portrait framed with a CSS clipping path. A Three.js projection aligns the desk and marble floor, with hinged CSS doors and motion adapted from 4Ever Yung’s MuseumStage. Select Enter gallery, swipe up or scroll forward to begin the tour. Select the Aurelle wordmark to return. Use /#gallery to start directly in the salon. Reduced motion skips the entrance and walking animations.
+
+The About book on the counter is also available from the About menu. Use the arrow buttons, keyboard or a horizontal swipe to change chapters. The biography is adapted from https://4everyung.vercel.app/about/ and the two original photographs are from the studio directory of Nsukumanzini/4EverYung.

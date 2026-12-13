@@ -1,3 +1,4 @@
+import { book } from './book'
 import { get, icon, reduced } from './ui'
 import { rooms, type Work, works, roomOf, num } from './collection'
 
@@ -127,15 +128,7 @@ export function setupPanels(
     )
   }
   function about() {
-    show(
-      'about',
-      `<div class="about-image"></div>
-      <section>${label('About the gallery')}
-      <p>Percy Mathebula brings his 4Ever Yung collection to Aurelle. Across five rooms, follow his use of colour from botanical portraits and wildlife studies to a neighbourhood mural and hand-painted shoes.</p>
-      <p>Scroll, swipe or use the arrow keys to visit each work. After the third work in each room, the tour leads you through a doorway into the next one. Select an artwork to read its story, zoom in or save it to your collection on this device.</p>
-      <button class="pill" data-action="rooms">Explore rooms ${icon('arrow', 19)}</button>
-      <p class="credit">Photography from the <a href="/sources.txt" target="_blank" rel="noopener">4Ever Yung gallery</a>. The interiors are AI-generated. Preview labels use working titles, descriptions, dates, media and sample prices in South African rand. Contact the artist for a quote.</p></section>`,
-    )
+    book(panel, show)
   }
   const actions: Record<string, () => void> = {
     home: () => {
