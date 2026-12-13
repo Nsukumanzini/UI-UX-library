@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   page.on('response', (res) => {
     expect(res.status(), res.url()).toBeLessThan(400)
   })
-  await page.goto('/')
+  await page.goto('/#gallery')
   await expect(page.locator('h1')).toHaveText(rooms[0].name)
 })
 
@@ -260,4 +260,17 @@ test('group portrait has a second view and a sample price', async ({ page }) => 
   await page.locator('.leave-zoom').click()
   await page.locator('#switch-photo').click()
   await expect(page.locator('.reproduction')).toHaveAttribute('src', '/thumbs/6185.webp')
+})
+test('reception opens onto the first artwork and returns through the wordmark', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#west')).toBeHidden()
+  await expect(page.locator('#stage')).toHaveAttribute('inert', '')
+  await page.locator('#browse').click()
+  await expect(page.locator('.art-card')).toHaveCount(works.length)
+  await page.locator('.panel-close').click()
+  await page.locator('#enter-tour').click()
+  await expect(page.locator('#reception')).toBeHidden()
+  await expectStop(page, 0)
+  await page.locator('header .wordmark').click()
+  await expect(page.locator('#reception')).toBeVisible()
 })

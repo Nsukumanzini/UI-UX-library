@@ -29,3 +29,7 @@ The room textures are AI-generated interiors. In-room reproductions are fitted a
 Edit each record in `src/collection.ts` to update its title, date, medium, note and numeric rand price. Set `preview` to `false` only after confirming all details for that record. The series names are from the portfolio. Prices, dates and specific materials are illustrative. Multiple views of the same work share a sample price. Cormorant Garamond and Manrope are bundled through Fontsource. The soundtrack is synthesized in the browser via Web Audio.
 
 The optimized images are included in the source. To regenerate them after changing the room or art files, use Node 24, install Sharp with `npm install --no-save sharp`, then run `node scripts/textures.cjs` and `node scripts/walls.cjs` before building.
+
+## Reception
+
+The root URL opens a reception scene with a fictional AI-generated receptionist. A Three.js projection aligns the desk and marble floor, with hinged CSS doors and motion adapted from 4Ever Yung’s MuseumStage. Select Enter gallery, swipe up or scroll forward to begin the tour. Select the Aurelle wordmark to return. Use /#gallery to start directly in the salon. Reduced motion skips the entrance and walking animations.

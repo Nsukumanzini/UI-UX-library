@@ -1,0 +1,163 @@
+#reception {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #180d08;
+  touch-action: none;
+  perspective: 1050px;
+}
+#lobby-view,
+#lobby-floor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1672px;
+  height: 941px;
+  transform-origin: 0 0;
+  background: url('/reception.webp') center / 100% 100%;
+}
+#lobby-floor {
+  clip-path: inset(800px 0 0);
+}
+#reception::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#0a0504b3, transparent 23%, transparent 51%, #10070388 70%, #0c0504ad 100%),
+    radial-gradient(ellipse, transparent 44%, #0f06024d);
+  pointer-events: none;
+}
+.leaf {
+  position: absolute;
+  inset: -2% auto -2% 0;
+  width: 50.1%;
+  transform-origin: left center;
+  box-shadow:
+    inset 0 0 0 4px #412610,
+    inset 0 0 0 6px #af8746,
+    inset 0 0 40px #050100,
+    0 0 16px #0009;
+  background:
+    linear-gradient(90deg, #190a04aa, transparent 50%, #13080277),
+    repeating-linear-gradient(90deg, #391605, #51210e 3px, #381506 6px, #2a1008 9px);
+}
+#east {
+  left: auto;
+  right: 0;
+  transform-origin: right center;
+}
+.leaf:before,
+.leaf:after {
+  content: '';
+  position: absolute;
+  inset: 7% 14% 33%;
+  border: 4px double #b78747;
+  box-shadow:
+    0 0 0 8px #291207,
+    0 0 0 10px #98632b,
+    inset 0 0 28px #100702;
+  background: linear-gradient(130deg, #200e07, #572813, #1c0904);
+}
+.leaf:after {
+  inset: 71% 14% 7%;
+}
+.leaf i {
+  position: absolute;
+  top: 44%;
+  right: 5%;
+  height: 20%;
+  width: clamp(7px, 1.2vw, 19px);
+  border-radius: 20px;
+  background: linear-gradient(90deg, #61350e, #f4c16c, #fff2c2, #bc7223, #4e2409);
+  box-shadow: 2px 5px 10px #000;
+}
+#east i {
+  right: auto;
+  left: 5%;
+}
+#welcome {
+  position: absolute;
+  z-index: 1;
+  bottom: clamp(32px, 8vh, 112px);
+  left: 0;
+  width: 100%;
+  text-align: center;
+  text-shadow: 0 2px 18px #100500;
+  opacity: 0;
+}
+#welcome p {
+  font-size: clamp(10px, 0.83vw, 14px);
+  font-weight: 650;
+  letter-spacing: 0.27em;
+  color: #ffe3af;
+  text-transform: uppercase;
+}
+#welcome h2 {
+  font: 500 clamp(48px, min(6vw, 9vh), 112px)/1.09 var(--serif);
+  letter-spacing: -0.04em;
+  margin: 10px 0 clamp(18px, 3vh, 40px);
+}
+#welcome div {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+}
+#welcome button {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 26px;
+  height: 52px;
+  border-radius: 50px;
+}
+#enter-tour {
+  background: #fff2d9;
+  color: #231308;
+}
+#enter-tour:hover {
+  background: #fff;
+}
+#browse:hover {
+  background-color: #50321c;
+}
+.at-desk footer,
+.at-desk .plaque,
+.at-desk #shade {
+  display: none;
+}
+.at-desk header {
+  z-index: 2;
+}
+@media (max-width: 600px) {
+  #welcome {
+    bottom: max(9vh, env(safe-area-inset-bottom));
+  }
+  #welcome h2 {
+    font-size: 11.4vw;
+    margin: 13px 0 24px;
+  }
+  #welcome button {
+    font-size: 13px;
+    padding: 0 17px;
+    height: 48px;
+    gap: 8px;
+  }
+  #welcome div {
+    gap: 9px;
+  }
+}
+@media (max-height: 520px) {
+  #welcome {
+    bottom: 5vh;
+  }
+  #welcome h2 {
+    font-size: 9vh;
+    margin: 4px 0 10px;
+  }
+  #welcome button {
+    height: 38px;
+  }
+  #welcome p {
+    display: none;
+  }
+}

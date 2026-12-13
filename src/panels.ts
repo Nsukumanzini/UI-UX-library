@@ -34,6 +34,8 @@ export function setupPanels(
   go: (n: number) => void,
   open: (work: Work, sequence?: Work[]) => void,
   expand: () => void,
+  enter: () => void,
+  home: () => void,
 ) {
   let savedOnly = false
   panel.addEventListener('close', () => {
@@ -121,7 +123,7 @@ export function setupPanels(
     show(
       'menu',
       `<span id="panel-title" class="wordmark"><img src="/mark.svg" alt="">Aurelle</span>
-    <div class="menu-links">${['Gallery', 'Collection', 'Room index', 'About', document.fullscreenElement || document.body.classList.contains('immersive') ? 'Exit fullscreen' : 'Fullscreen'].map((s, i) => `<button data-action="${['gallery', 'collection', 'rooms', 'about', 'expand'][i]}">${s}${icon('upRight')}</button>`).join('')}</div>`,
+    <div class="menu-links">${['Reception', 'Gallery', 'Collection', 'Room index', 'About', document.fullscreenElement || document.body.classList.contains('immersive') ? 'Exit fullscreen' : 'Fullscreen'].map((s, i) => `<button data-action="${['home', 'gallery', 'collection', 'rooms', 'about', 'expand'][i]}">${s}${icon('upRight')}</button>`).join('')}</div>`,
     )
   }
   function about() {
@@ -136,8 +138,13 @@ export function setupPanels(
     )
   }
   const actions: Record<string, () => void> = {
+    home: () => {
+      panel.close()
+      home()
+    },
     gallery: () => {
       panel.close()
+      enter()
     },
     collection,
     rooms: roomPicker,

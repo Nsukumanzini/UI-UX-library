@@ -1,3 +1,4 @@
+import { reception } from './reception'
 import './style.css'
 import { tour } from './scene'
 import { get, icon, previous, reduced } from './ui'
@@ -43,7 +44,11 @@ const museum = tour(changeRoom, (w) => openWork(w), stride)
 get('#previous').onclick = () => museum.move(-1)
 get('#next').onclick = () => museum.move(1)
 steps.querySelectorAll('button').forEach((btn, i) => (btn.onclick = () => museum.room(i)))
-const openWork = setupViewer(museum.visit, museum.focus)
+const desk = reception(stride)
+const openWork = setupViewer((w) => {
+  desk.hide()
+  museum.visit(w)
+}, museum.focus)
 plaque.onclick = () => openWork(museum.work())
 const expand = get('#expand')
 function fullscreenUI() {
@@ -63,13 +68,31 @@ async function fullscreen() {
 }
 document.addEventListener('fullscreenchange', fullscreenUI)
 expand.onclick = fullscreen
-setupPanels(museum.index, museum.room, openWork, fullscreen)
+setupPanels(
+  museum.index,
+  (n) => {
+    desk.hide()
+    museum.room(n)
+  },
+  openWork,
+  fullscreen,
+  desk.enter,
+  desk.show,
+)
 get('.wordmark').onclick = (e) => {
   e.preventDefault()
+  desk.show()
   museum.room(0)
 }
 document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey) return
+  if (desk.active() && !['Escape', 'f'].includes(e.key)) {
+    if ((e.key === 'Enter' && e.target === document.body) || ['ArrowDown', 'ArrowRight'].includes(e.key)) {
+      desk.enter()
+      e.preventDefault()
+    }
+    return
+  }
   switch (e.key) {
     case 'ArrowDown':
     case 'ArrowRight':

@@ -10,6 +10,7 @@
     />
     <meta name="theme-color" content="#130d09" />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/reception.webp" as="image" fetchpriority="high" />
     <link rel="preload" href="/preview/salon.webp" as="image" />
   </head>
   <body>
@@ -20,10 +21,22 @@
         <div id="hits"></div>
       </div>
       <div id="shade"></div>
+      <section id="reception" aria-label="Reception">
+        <div id="lobby-view"></div>
+        <div id="lobby-floor"></div>
+        <div id="west" class="leaf"><i></i></div>
+        <div id="east" class="leaf"><i></i></div>
+        <div id="welcome">
+          <p>Percy Mathebula · 4Ever Yung</p>
+          <h2>Welcome to Aurelle</h2>
+          <div>
+            <button id="enter-tour">Enter gallery</button
+            ><button class="glass" id="browse" data-action="collection">Collection</button>
+          </div>
+        </div>
+      </section>
       <header>
-        <a href="#gallery" class="wordmark" aria-label="Aurelle home"
-          ><img src="/mark.svg" alt="" />Aurelle</a
-        >
+        <a href="/" class="wordmark" aria-label="Aurelle home"><img src="/mark.svg" alt="" />Aurelle</a>
         <nav>
           <button data-action="gallery" aria-current="page">Gallery</button>
           <button data-action="collection">Collection</button>

@@ -333,7 +333,7 @@ export function tour(
   get('#gallery').addEventListener(
     'wheel',
     (ev) => {
-      if (ev.ctrlKey || drag) return
+      if (get('#stage').inert || ev.ctrlKey || drag) return
       ev.preventDefault()
       const now = performance.now()
       const delta =
