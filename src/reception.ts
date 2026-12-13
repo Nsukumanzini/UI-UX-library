@@ -29,7 +29,7 @@ export function reception(step: (power: number) => void) {
     ty = 0,
     swipe = 0
   const project = new Matrix4()
-  // The floor meets the desk at y=800. Its inverse depth increases toward
+  // The floor meets the desk at y=826. Its inverse depth increases toward
   // the camera. Both planes share the same projection along that seam.
   function draw(now: number) {
     frame = 0
@@ -61,7 +61,7 @@ export function reception(step: (power: number) => void) {
       [view, 0],
       [floor, 1 / 550],
     ] as const) {
-      const q = 1 - 800 * slope
+      const q = 1 - 826 * slope
       const f = scale
       const z = 1 - approach * q
       project.set(
@@ -106,6 +106,7 @@ export function reception(step: (power: number) => void) {
     hall.hidden = !home
     gallery.classList.toggle('at-desk', home)
     get('#stage').inert = home
+    get('header .wordmark').setAttribute('aria-label', home ? '4Ever Yung home' : 'Aurelle home')
     const nav = get('nav [data-action=gallery]')
     if (home) nav.removeAttribute('aria-current')
     else nav.setAttribute('aria-current', 'page')

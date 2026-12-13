@@ -122,7 +122,7 @@ export function setupPanels(
   function menu() {
     show(
       'menu',
-      `<span id="panel-title" class="wordmark"><img src="/mark.svg" alt="">Aurelle</span>
+      `<span id="panel-title" class="wordmark">${get('#stage').inert ? '<img src="/studio/4ever-yung-logo-transparent.png" style="width:105px;filter:invert(1)" alt="4Ever Yung">' : '<img src="/mark.svg" alt="">Aurelle'}</span>
     <div class="menu-links">${['Reception', 'Gallery', 'Collection', 'Room index', 'About', document.fullscreenElement || document.body.classList.contains('immersive') ? 'Exit fullscreen' : 'Fullscreen'].map((s, i) => `<button data-action="${['home', 'gallery', 'collection', 'rooms', 'about', 'expand'][i]}">${s}${icon('upRight')}</button>`).join('')}</div>`,
     )
   }
